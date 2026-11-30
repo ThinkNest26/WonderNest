@@ -11,6 +11,7 @@
 <meta name="description" content="WonderNest by ThinkNest Education: a PYP inquiry companion for teachers and children.">
 <script src="wonder-library.js"></script>
 <script src="objectives.js"></script>
+<script src="issues.js"></script>
 <style>
   :root{
     --navy:#14325c; --blue:#2f6fd6; --sky:#e8f1ff; --sun:#ffc83d; --coral:#ff7a59;
@@ -4382,7 +4383,7 @@ stepWeeks = _usWrap(stepWeeks);
 const hbS = { classes: null, cls: null, unit: null, week: null, ent: null, loading: false };
 const PHASE_TOOLS = {
   "Tuning in": [["🧠","Send a thinking routine","library"],["🌍","Share a real-life SDG story","sdg"]],
-  "Finding out": [["📚","Story library","stories"],["🔍","Open inquiry","inquiry"]],
+  "Finding out": [["📚","Issue explainers","stories"],["🔍","Open inquiry","inquiry"]],
   "Sorting out": [["🧩","Fact or big idea? sort game","concepts"],["📈","Note ATL skills","atl"]],
   "Going further": [["🔍","Children's own inquiries","inquiry"],["🧑‍🔬","Questions for experts","inquiry"]],
   "Making connections": [["💡","Concept questions","concepts"],["📊","Check understanding","progress"]],
@@ -4719,7 +4720,7 @@ const exAdmin = () => !sch.school || schoolAdmin();
 const exLink = code => `${SITE_URL}/kids.html?x=${encodeURIComponent(code)}`;
 Object.assign(PHASE_TOOLS, {
   "Tuning in": [["🧠","Thinking routines","library"],["🔎","Wonder Library","wlib"]],
-  "Finding out": [["🔎","Wonder Library","wlib"],["📖","Story library","stories"]],
+  "Finding out": [["🔎","Wonder Library","wlib"],["📖","Issue explainers","stories"]],
   "Sorting out": [["🧩","Concept guide","concepts"],["🧠","Graphic organisers","library"]],
   "Going further": [["🌍","SDG stories","sdg"],["🔎","Wonder Library","wlib"]],
   "Making connections": [["💡","Concept questions","concepts"],["🧩","Transdisciplinary learning","td"]],
@@ -5412,6 +5413,53 @@ exGroupView = function(){
   .grp-card.tgt{border-style:dashed;border-color:#f5b921;cursor:pointer}.grp-card.new{align-items:center;justify-content:center;color:var(--muted);font-weight:800;text-align:center}
   .grp-kid{text-align:left;background:#fff;border:1.5px solid #dbe6f7;border-radius:10px;padding:6px 8px;font-weight:700;cursor:grab;font-family:inherit}.grp-kid.on{background:#fff1c2;border-color:#f5b921}.grp-kid i{font-style:normal}`; document.head.appendChild(st); })();
 
+
+/* =====================================================================
+   LIBRARY → ISSUE EXPLAINERS (replaces the fiction story maker)
+   ===================================================================== */
+const ISS = window.ISSUES || [];
+const isS = { open: null, lang: "en", q: "", sdg: 0 };
+LIB_TABS.forEach(t => { if(t[0] === "stories") t[1] = "🌍 Issue explainers"; });
+const isT = (o, L) => (o && (o[L] || o.en)) || "";
+function isBody(x, L){
+  const T = o => esc(isT(o, L)), ar = L === "ar";
+  const h = (en, a) => ar ? a : en;
+  return `<h2>${h("What is the issue?", "ما القضية؟")}</h2><p>${T(x.what)}</p>
+    <h2>${h("Why does it happen?", "لماذا تحدث؟")}</h2><p>${T(x.why)}</p>
+    <h2>${h("Who does it affect?", "على من تؤثر؟")}</h2><p>${T(x.who)}</p>
+    <h2>${h("What are people doing about it?", "ماذا يفعل الناس حيالها؟")}</h2><p>${T(x.doing)}</p>
+    <h2>${h("Did you know?", "هل تعلم؟")}</h2><ul>${x.facts.map(f => `<li>${T(f)}</li>`).join("")}</ul>
+    <h2>${h("Different perspectives", "وجهات نظر مختلفة")}</h2><ul>${x.persp.map(p => `<li><b>${T(p.who)}:</b> ${ar ? "«" : "“"}${T(p.says)}${ar ? "»" : "”"}</li>`).join("")}</ul>
+    <h2>${h("Questions to inquire into", "أسئلة للبحث")}</h2><ul>${[["f", "Factual", "واقعي"], ["c", "Conceptual", "مفاهيمي"], ["d", "Debatable", "جدلي"]].map(([k, en, a]) => `<li><b>${h(en, a)}:</b> ${T(x.qs[k])}</li>`).join("")}</ul>
+    <h2>${h("Where these facts come from", "مصادر الحقائق")}</h2><ul>${x.src.map(s => `<li>${esc(s.n)}: ${esc(s.u)}</li>`).join("")}</ul>`;
+}
+function isDoc(x, L){ return `<div ${L === "ar" ? 'dir="rtl" style="text-align:right"' : ""}><h1>${esc(x.emoji)} ${esc(isT(x.title, L))}</h1><p><i>${L === "ar" ? "أهداف التنمية المستدامة" : "Global Goals"}: ${x.sdgs.map(n => { const g = SDGS.find(s => s[0] === n); return n + (g ? " " + esc(g[1]) : ""); }).join(", ")}</i></p>${isBody(x, L)}</div>`; }
+function isWord(id, both){ const x = ISS.find(i => i.id === id); if(!x) return; wordDownload("WonderNest - " + x.title.en, both ? isDoc(x, "en") + `<br style="page-break-before:always">` + isDoc(x, "ar") : isDoc(x, isS.lang)); }
+function isPrint(id){ const x = ISS.find(i => i.id === id); if(!x) return; printWin(x.title.en, isDoc(x, isS.lang), "ul{padding-inline-start:20px}li{margin:4px 0}"); }
+function isWordAll(){ wordDownload("WonderNest - Issue explainers", ISS.map(x => isDoc(x, isS.lang)).join(`<br style="page-break-before:always">`)); }
+storiesView = function(){
+  const L = isS.lang, ar = L === "ar", q = isS.q.toLowerCase();
+  const top = `<div class="top"><div><div class="crumb">WonderNest</div><h1>🌍 Issue explainers</h1></div></div>`;
+  const seg = `<div class="tabs" style="max-width:260px;margin:0"><button class="${!ar ? "on" : ""}" onclick="isS.lang='en';render()">English</button><button class="${ar ? "on" : ""}" onclick="isS.lang='ar';render()">العربية</button></div>`;
+  if(isS.open){ const x = ISS.find(i => i.id === isS.open);
+    if(x) return top + `<div class="crumb" style="margin:-6px 0 12px"><button class="link" onclick="isS.open=null;render()">‹ All issues</button></div>
+      <div class="card is-doc" ${ar ? 'dir="rtl"' : ""}><div class="actions" style="margin-top:0;flex-wrap:wrap">${seg}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" onclick="isPrint('${x.id}')">🖨️ Print</button><button class="btn small ghost" onclick="isWord('${x.id}')">📄 Word</button><button class="btn small ghost" onclick="isWord('${x.id}',true)">📄 Word (English + Arabic)</button></div></div>
+        <h1 style="margin:10px 0 4px">${esc(x.emoji)} ${esc(isT(x.title, L))}</h1><p class="hint">${x.sdgs.map(n => sdgBadge(n)).join(" ")}</p>${isBody(x, L)}
+        <p class="hint" style="margin-top:12px">${ar ? "يرى طلاب الصف الخامس هذا النص في مكتبة العجائب في دفتر المعرض، ويمكنهم إضافته إلى ملاحظات بحثهم." : "Grade 5 students see this in the Wonder Library in their exhibition journal, where they can add it to their research notes and questions."}</p></div>`; }
+  const list = ISS.filter(x => (!isS.sdg || x.sdgs.includes(isS.sdg)) && (!q || [x.title.en, x.title.ar, x.what.en].join(" ").toLowerCase().includes(q)));
+  const sdgsUsed = [...new Set(ISS.flatMap(x => x.sdgs))].sort((a, b) => a - b);
+  return top + `<div class="card"><p class="hint" style="margin-bottom:10px">Short, true explainers about real-world issues, written for Grades 3 to 5 in English and Arabic. Each one has key facts with their sources, different perspectives and questions to inquire into: a starting point for PYP Exhibition research.</p>
+    <div class="actions" style="margin-top:0;flex-wrap:wrap;gap:8px"><input placeholder="🔍 Search an issue" value="${esc(isS.q)}" style="flex:1;min-width:200px" oninput="isS.q=this.value;clearTimeout(window._isT);window._isT=setTimeout(()=>{render();const i=document.querySelector('.is-search');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)" class="is-search">${seg}<button class="btn small ghost" onclick="isWordAll()">📄 All in Word</button></div>
+    <div class="is-sdgs"><button class="${!isS.sdg ? "on" : ""}" onclick="isS.sdg=0;render()">All goals</button>${sdgsUsed.map(n => `<button class="${isS.sdg === n ? "on" : ""}" onclick="isS.sdg=${n};render()">${sdgBadge(n)}</button>`).join("")}</div></div>
+    <div class="is-grid" ${ar ? 'dir="rtl"' : ""}>${list.map(x => `<button class="is-card" onclick="isS.open='${x.id}';render();window.scrollTo(0,0)"><span class="is-em">${esc(x.emoji)}</span><b>${esc(isT(x.title, L))}</b><span class="is-sum">${esc(isT(x.what, L).split(/(?<=[.!؟?])\s/)[0])}</span><span>${x.sdgs.map(n => sdgBadge(n)).join(" ")}</span></button>`).join("") || `<div class="card">No issues match.</div>`}</div>`;
+};
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .is-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .is-card{background:#fff;border:1.5px solid #dbe6f7;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;text-align:start;font-family:inherit;cursor:pointer}.is-card:hover{border-color:#f5b921}
+  .is-card b{color:var(--navy);font-size:16px}.is-em{font-size:30px}.is-sum{color:var(--muted);font-size:13px;line-height:1.4}
+  .is-sdgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.is-sdgs button{border:1.5px solid #dbe6f7;background:#fff;border-radius:10px;padding:4px 8px;font-weight:700;font-family:inherit}.is-sdgs button.on{border-color:var(--navy);background:#eef4ff}
+  .is-doc h2{color:var(--blue,#2f6fd6);font-size:17px;margin:14px 0 4px}.is-doc p,.is-doc li{line-height:1.6}.is-doc ul{padding-inline-start:20px}`; document.head.appendChild(st); })();
+
 /* ---------- hide everything that needs children's own logins ---------- */
 sumVoicesCard = () => "";
 function teacherOnly(m){
@@ -5814,6 +5862,55 @@ exGroupView = function(){ const h = _exGroupViewMeet(); const g = exS.groups.fin
 const _exViewTabs = exView;
 exView = function(){ const h = _exViewTabs(); return typeof h === "string" ? h.replace('<div class="tabs" style="max-width:none">', '<div class="tabs extabs" style="max-width:none">') : h; };
 
+
+
+/* =====================================================================
+   GROUPS TAB: tidier layout (groups first, smart grouping on demand,
+   passions as a compact table)
+   ===================================================================== */
+const exG = { smart: false, passions: false };
+exGroups = function(){
+  const G = exS.groups, K = exS.kids, inGroup = new Set(G.flatMap(g => g.members || [])), out = K.filter(k => !inGroup.has(k.id));
+  const noMentor = G.filter(g => !(g.mentor || "").trim()), stage = exS.exh ? exoStage() : 0;
+  const withPassion = K.filter(k => latestEntry(k.id, "passion")).length;
+  const card = g => { const d = g.data || {}, st = exS.exh ? exoGroupStatus(g, stage) : null;
+    return `<div class="gx-card"><div class="gx-top"><b>${esc(g.name)}</b>${st ? `<span class="exo-dot ${st.level}">${st.level === "green" ? "On track" : st.level === "amber" ? "Nudge" : "Behind"}</span>` : ""}</div>
+      <div class="gx-kids">${(g.members || []).map(id => `<span>${esc(kidName(id))}</span>`).join("") || `<em>No children yet</em>`}</div>
+      <div class="gx-meta">${g.mentor ? `🧑‍🏫 ${esc(g.mentor)}` : `<span class="gx-warn">No mentor yet</span>`}</div>
+      ${d.issue ? `<div class="gx-issue">🌍 ${esc(d.issue)}</div>` : `<div class="gx-issue none">No issue written yet</div>`}
+      ${d.centralIdea ? `<div class="gx-ci">💡 ${esc(d.centralIdea.length > 110 ? d.centralIdea.slice(0, 107) + "…" : d.centralIdea)}</div>` : ""}
+      <button class="btn small ghost gx-open" onclick="exS.group='${g.id}';render()">Open group</button></div>`; };
+  const choice = (k, i) => { const p = latestEntry(k.id, "passion"), it = p ? ((p.content.issues || [])[i]) : null; return it ? `${esc(it.text)}${it.sdg ? " " + sdgBadge(Number(it.sdg)) : ""}` : `<span class="hint">–</span>`; };
+  const grpOf = id => (G.find(g => (g.members || []).includes(id)) || {}).name;
+  return `<div class="gx-bar card">
+      <div class="gx-stats"><div><b>${G.length}</b><span>groups</span></div><div><b>${inGroup.size}/${K.length}</b><span>children in a group</span></div><div class="${noMentor.length ? "a" : ""}"><b>${noMentor.length}</b><span>without a mentor</span></div><div><b>${withPassion}/${K.length}</b><span>shared their passions</span></div></div>
+      <div class="gx-acts"><button class="btn small ghost" onclick="exG.smart=!exG.smart;render()">🧠 ${exG.smart || grpDraft ? "Hide smart groups" : "Make groups automatically"}</button><button class="btn small" onclick="exNewGroup()">＋ New group</button></div></div>
+    ${exG.smart || grpDraft ? grpSmartCard() : ""}
+    ${out.length ? `<div class="card gx-out"><b>Not in a group yet (${out.length}):</b> ${out.map(k => `<span>${esc(k.picture || "")} ${esc(k.first_name)}</span>`).join("")}<span class="hint">Use <b>Make groups automatically</b>, or open a group and tick their name.</span></div>` : ""}
+    ${G.length ? `<div class="gx-grid">${G.map(card).join("")}</div>` : `<div class="card empty">👥<br><br><b>No groups yet</b><p class="hint" style="margin:8px auto 0;max-width:460px">When children have shared their passions and issues, click <b>Make groups automatically</b>, or create groups yourself with <b>＋ New group</b>.</p></div>`}
+    <details class="card gx-pass" ${exG.passions || !G.length ? "open" : ""} ontoggle="exG.passions=this.open"><summary><span class="label" style="margin:0">💡 Children's passions and issues</span><span class="hint">${withPassion} of ${K.length} have shared · children add these in My Exhibition → My passions</span></summary>
+      <div class="exo-wrap"><table class="gx-t"><thead><tr><th>Child</th><th>Passions</th><th>🥇 1st choice</th><th>🥈 2nd choice</th><th>🥉 3rd choice</th><th>Group</th></tr></thead><tbody>
+      ${K.map(k => { const p = latestEntry(k.id, "passion"); return `<tr><td><b>${esc(k.picture || "")} ${esc(k.first_name)}</b></td><td>${p ? esc((p.content.passions || []).join(", ")) : `<span class="hint">Not added yet</span>`}</td><td>${choice(k, 0)}</td><td>${choice(k, 1)}</td><td>${choice(k, 2)}</td><td>${grpOf(k.id) ? esc(grpOf(k.id)) : `<span class="gx-warn">None</span>`}</td></tr>`; }).join("")}</tbody></table></div>
+      <button class="link" style="margin-top:10px" onclick="exSuggestGroups()">Quick option: one group per chosen SDG</button></details>`;
+};
+(function(){ const st = document.createElement("style"); st.textContent = `
+.extabs{flex-wrap:wrap}.extabs button{padding:8px 12px;font-size:13.5px}
+.gx-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.gx-stats{display:flex;gap:26px;flex-wrap:wrap}.gx-stats div{display:flex;flex-direction:column}.gx-stats b{font-size:22px;color:var(--navy);line-height:1.1}.gx-stats span{font-size:12.5px;color:var(--muted)}.gx-stats .a b{color:#b7791f}
+.gx-acts{display:flex;gap:8px;flex-wrap:wrap}
+.gx-out{background:#fff6e0;border-color:#f5d27a;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}.gx-out span:not(.hint){background:#fff;border-radius:20px;padding:3px 10px;font-weight:700}
+.gx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-bottom:16px}
+.gx-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.gx-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.gx-top b{font-size:16.5px;color:var(--navy)}
+.gx-kids{display:flex;flex-wrap:wrap;gap:5px}.gx-kids span{background:var(--sky);color:var(--navy);border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}.gx-kids em{color:var(--muted);font-size:13px}
+.gx-meta{font-size:13.5px;color:var(--muted)}.gx-warn{color:#b7791f;font-weight:700}
+.gx-issue{font-size:14px}.gx-issue.none{color:var(--muted);font-style:italic}.gx-ci{font-size:13px;color:var(--muted);line-height:1.45}
+.gx-open{align-self:flex-start;margin-top:auto}
+.gx-pass summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap}
+.gx-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}.gx-t th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:800;padding:8px 6px;border-bottom:2px solid var(--line);white-space:nowrap}.gx-t td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.grp select,.grp input[type=number]{border:1.5px solid var(--line);border-radius:10px;padding:8px 30px 8px 10px;font-size:14px;background:#fff;-webkit-appearance:none;appearance:none;height:40px}
+.grp select{background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+.grp input[type=number]{padding-right:10px;width:70px}`; document.head.appendChild(st); })();
 
 render();
 initAuth();

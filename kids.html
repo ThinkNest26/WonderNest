@@ -8,6 +8,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
 <script src="wonder-library.js"></script>
+<script src="issues.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1852,7 +1853,7 @@ draw = function(){ _drawEx(); const b = document.querySelector(".head .back"); i
    ===================================================================== */
 let thQ = "", thLang = "en", thRes = null, thBusy = false, thPick = null, thFrom = "home";
 const TH_LEVELS = [["🌱", "Everyday", "كلمات يومية"], ["🌿", "Stronger", "كلمات أقوى"], ["🌳", "Ambitious", "كلمات طموحة"]];
-function thesGo(word, lang){ thFrom = screen === "wstory" ? "wstory" : "home"; if(lang) thLang = lang; thPick = null; if(word){ thQ = String(word).replace(/[^\p{L}\p{M}'\- ]/gu, "").trim(); thRes = null; go("thes"); thesSearch(); } else go("thes"); }
+function thesGo(word, lang){ thFrom = (screen === "wstory" || screen === "issue") ? screen : "home"; if(lang) thLang = lang; thPick = null; if(word){ thQ = String(word).replace(/[^\p{L}\p{M}'\- ]/gu, "").trim(); thRes = null; go("thes"); thesSearch(); } else go("thes"); }
 async function thesSearch(){
   const w = ($("#thQ") ? $("#thQ").value : thQ).trim(); if(!w) return toast(thLang === "ar" ? "اكتب كلمة أولًا" : "Type a word first!");
   thQ = w; thPick = null; const key = "wn_th_" + thLang + "_" + w.toLowerCase();
@@ -1871,7 +1872,7 @@ async function thesSave(w, example, level){
 NEW_SCREENS.thes = function(){
   const ar = thLang === "ar", R = thRes, bank = entries.filter(e => e.kind === "word");
   setTimeout(() => { const i = $("#thQ"); if(i){ i.onkeydown = e => { if(e.key === "Enter") thesSearch(); }; } }, 0);
-  return khead(ar ? "المرادفات 📖" : "Thesaurus 📖", ar ? "ابحث عن كلمة أجمل" : "Find a better word", "var(--blue)", thFrom, thFrom === "wstory" ? "‹ Story" : "‹ My journal") + `<div class="body">
+  return khead(ar ? "المرادفات 📖" : "Thesaurus 📖", ar ? "ابحث عن كلمة أجمل" : "Find a better word", "var(--blue)", thFrom, thFrom === "wstory" ? "‹ Story" : thFrom === "issue" ? "‹ Issue" : "‹ My journal") + `<div class="body">
     <div class="card"><div class="th-row" ${ar ? 'dir="rtl"' : ""}><input class="title" id="thQ" value="${esc(thQ)}" placeholder="${ar ? "اكتب كلمة، مثل: كبير" : "Type a word, e.g. big"}" ${ar ? 'dir="rtl"' : ""}><button class="btn" onclick="thesSearch()">${ar ? "ابحث" : "Search"}</button></div>
       <span class="wl-seg" style="margin-top:8px;display:inline-flex"><button class="${!ar ? "on" : ""}" onclick="thLang='en';thRes=null;draw()">English</button><button class="${ar ? "on" : ""}" onclick="thLang='ar';thRes=null;draw()">العربية</button></span></div>
     ${thBusy ? `<div class="card center">🐦 ${ar ? "أبحث عن كلمات…" : "Looking for words…"}</div>` : ""}
@@ -1888,14 +1889,14 @@ NEW_SCREENS.home = function(){ const h = _homeTh(); if(typeof h !== "string" || 
   return h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("📖", "Thesaurus" + (n ? `<small class="jcount">${n}</small>` : ""), "linear-gradient(135deg,#1f4fb0,#8a6cf0)", "thesGo()", true)}</div><h3 class="sect">📓 Reflect</h3>`); };
 const _drawTh = draw;
 draw = function(){ _drawTh();
-  if(screen !== "wstory") return;
+  if(screen !== "wstory" && screen !== "issue") return;
   const box = document.querySelector(".wl-text"); if(!box || box.dataset.tw) return; box.dataset.tw = "1";
-  const lang = typeof wlLang !== "undefined" ? wlLang : "en";
+  const lang = screen === "issue" ? (typeof isLang !== "undefined" ? isLang : "en") : (typeof wlLang !== "undefined" ? wlLang : "en");
   const walk = n => { [...n.childNodes].forEach(c => { if(c.nodeType === 3){ const parts = c.textContent.split(/([\p{L}\p{M}'’\-]+)/u); if(parts.length < 2) return; const f = document.createDocumentFragment();
       parts.forEach(p => { if(/^[\p{L}\p{M}'’\-]+$/u.test(p) && p.replace(/[^\p{L}]/gu, "").length > 2){ const s = document.createElement("span"); s.className = "tw"; s.textContent = p; s.onclick = () => thesGo(p.replace(/[’']s$/, ""), lang); f.appendChild(s); } else f.appendChild(document.createTextNode(p)); });
       c.replaceWith(f); } else if(c.nodeType === 1 && c.tagName !== "MARK") walk(c); }); };
   walk(box);
-  const tip = document.querySelector(".wl-tip"); if(tip && !tip.dataset.tw){ tip.dataset.tw = "1"; tip.insertAdjacentHTML("afterend", `<p class="wl-tip">${lang === "ar" ? "📖 اضغط على أي كلمة لتجد كلمات تشبهها." : "📖 Tap any other word to find similar words in the thesaurus."}</p>`); }
+  const tip = screen === "wstory" && document.querySelector(".wl-tip"); if(tip && !tip.dataset.tw){ tip.dataset.tw = "1"; tip.insertAdjacentHTML("afterend", `<p class="wl-tip">${lang === "ar" ? "📖 اضغط على أي كلمة لتجد كلمات تشبهها." : "📖 Tap any other word to find similar words in the thesaurus."}</p>`); }
 };
 (function(){ const st = document.createElement("style"); st.textContent = `
   .th-row{display:flex;gap:8px}.th-row input{flex:1}
@@ -2074,6 +2075,65 @@ NEW_SCREENS.egroup = function(){ const h = _egroupCal(); const g = myGroup(); if
 .g-trow{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.g-task.late{border-left:5px solid #e0533d;background:#fff1ee}.g-task small{display:block}
 .calit{display:flex;flex-direction:column;gap:2px}.calit small{color:var(--muted);font-weight:700}.calit.booked{border-left:5px solid #0f766e;background:#e9f7f3}
 @media(max-width:640px){.g-trow{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
+
+/* =====================================================================
+   ISSUE EXPLAINERS: real issues explained for research (EN/AR)
+   ===================================================================== */
+const ISS = window.ISSUES || [];
+let isOpen = null, isLang = "en", isQ = "";
+const isT = (o, L) => (o && (o[L] || o.en)) || "";
+const _wlibIss = NEW_SCREENS.wlib;
+NEW_SCREENS.wlib = function(){ const h = _wlibIss(); if(typeof h !== "string") return h;
+  return h.replace('<input class="wl-search"', `<div class="is-switch"><button class="on">📖 True stories</button><button onclick="go('issues')">🌍 Issue explainers</button></div><input class="wl-search"`); };
+NEW_SCREENS.issues = function(){
+  const ar = isLang === "ar", q = isQ.toLowerCase();
+  const list = ISS.filter(x => !q || [x.title.en, x.title.ar, x.what.en, x.what.ar].join(" ").toLowerCase().includes(q));
+  return khead(ar ? "قضايا عالمية 🌍" : "Issue explainers 🌍", ar ? "افهم المشكلات الكبيرة في العالم" : "Understand big problems in the world", "var(--blue)", "home", "‹ My journal") + `<div class="body">
+    <div class="is-switch"><button onclick="goLibrary()">📖 True stories</button><button class="on">🌍 Issue explainers</button></div>
+    <div class="card wl-intro"><img src="wondernest-mark.png" alt=""><p><b>${ar ? "اختر قضية لتتعرف عليها." : "Choose an issue to find out about."}</b><br>${ar ? "كل الحقائق من مصادر موثوقة، مثل الأمم المتحدة." : "Every fact comes from a trusted source, like the United Nations."}</p></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="wl-search" style="flex:1;min-width:200px" placeholder="${ar ? "🔍 ابحث عن قضية…" : "🔍 Search for an issue…"}" value="${esc(isQ)}" oninput="isQ=this.value;clearTimeout(window._isT);window._isT=setTimeout(draw,350)">
+      <span class="wl-seg"><button class="${!ar ? "on" : ""}" onclick="isLang='en';draw()">English</button><button class="${ar ? "on" : ""}" onclick="isLang='ar';draw()">العربية</button></span></div>
+    <div class="is-grid" ${ar ? 'dir="rtl"' : ""}>${list.map(x => `<button class="is-card" onclick="isOpen='${x.id}';go('issue')"><span class="is-em">${esc(x.emoji)}</span><b>${esc(isT(x.title, isLang))}</b><small>${x.sdgs.map(n => `<i class="wl-num" style="background:${SDG_COLOURS[n] || "#2f6fd6"}">${n}</i>`).join("")}</small></button>`).join("") || `<div class="card center" style="grid-column:1/-1">${ar ? "لا توجد نتائج." : "Nothing found. Try another word!"}</div>`}</div></div>`;
+};
+NEW_SCREENS.issue = function(){
+  const x = ISS.find(i => i.id === isOpen); if(!x){ screen = "issues"; return NEW_SCREENS.issues(); }
+  const L = isLang, ar = L === "ar", T = o => esc(isT(o, L));
+  const sec = (ic, en, arT, body) => `<h2>${ic} ${ar ? arT : en}</h2><p>${body}</p>`;
+  return khead(`${esc(x.emoji)} ${T(x.title)}`, ar ? "قضية عالمية" : "Issue explainer", "var(--blue)", "issues", ar ? "‹ القضايا" : "‹ Issues") + `<div class="body" ${ar ? 'dir="rtl"' : ""}>
+    <div class="card"><div class="is-top"><span class="wl-seg"><button class="${!ar ? "on" : ""}" onclick="speechSynthesis.cancel();isLang='en';draw()">English</button><button class="${ar ? "on" : ""}" onclick="speechSynthesis.cancel();isLang='ar';draw()">العربية</button></span>
+      <button class="btn small ghost" onclick="isRead()">🔊 ${ar ? "اقرأ لي" : "Read it to me"}</button><span>${x.sdgs.map(n => `<i class="wl-num" style="background:${SDG_COLOURS[n] || "#2f6fd6"}">${n}</i> ${esc(SDG_NAMES[n - 1] || "")}`).join(" · ")}</span></div>
+      <div class="wl-text is-text">${sec("❓", "What is the issue?", "ما القضية؟", T(x.what))}${sec("🤔", "Why does it happen?", "لماذا تحدث؟", T(x.why))}${sec("👥", "Who does it affect?", "على من تؤثر؟", T(x.who))}${sec("🌱", "What are people doing about it?", "ماذا يفعل الناس حيالها؟", T(x.doing))}</div>
+      <p class="wl-tip">${ar ? "📖 اضغط على أي كلمة لتجد كلمات تشبهها." : "📖 Tap any word to find similar words in the thesaurus."}</p></div>
+    <div class="card is-facts"><h2>💡 ${ar ? "هل تعلم؟" : "Did you know?"}</h2>${x.facts.map(f => `<p>⭐ ${T(f)}</p>`).join("")}</div>
+    <div class="card is-persp"><h2>👀 ${ar ? "وجهات نظر مختلفة" : "Different perspectives"}</h2><p class="wl-tip" style="margin-top:0">${ar ? "هكذا قد يرى أشخاص مختلفون هذه القضية:" : "How different people might see this issue:"}</p>${x.persp.map(p => `<div class="item"><b>${T(p.who)}</b><p>${ar ? "«" : "“"}${T(p.says)}${ar ? "»" : "”"}</p></div>`).join("")}</div>
+    <div class="card is-qs"><h2>❓ ${ar ? "أسئلة للبحث" : "Questions to inquire into"}</h2>${[["f", "Factual", "واقعي"], ["c", "Conceptual", "مفاهيمي"], ["d", "Debatable", "جدلي"]].map(([k, en, a]) => `<div class="item is-q"><span>${ar ? a : en}</span><p>${T(x.qs[k])}</p><button class="btn small ghost" onclick="isAddQ('${k}')">＋ ${ar ? "إلى أسئلتي" : "Add to my questions"}</button></div>`).join("")}</div>
+    <div class="card"><h2>📚 ${ar ? "اعرف المزيد" : "Where to find out more"}</h2><p class="lbl">${ar ? "مصادر الحقائق:" : "Where these facts come from:"}</p>${x.src.map(s => `<p>📎 <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a></p>`).join("")}
+      <p class="lbl" style="margin-top:8px">${ar ? "مواقع مناسبة للأطفال:" : "Child-friendly websites:"}</p>${(window.ISSUE_MORE || []).map(s => `<p>🌐 <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a></p>`).join("")}
+      <p class="wl-tip">${ar ? "👨‍👩‍👧 اطلب من شخص بالغ أن يكون معك قبل أن تفتح موقعًا على الإنترنت." : "👨‍👩‍👧 Ask a grown-up to be with you before you open a website."}</p></div>
+    <button class="btn wide leaf" onclick="isSave()">📝 ${ar ? "أضف إلى ملاحظات بحثي" : "Add to my research notes"}</button></div>`;
+};
+function isRead(){ const x = ISS.find(i => i.id === isOpen); if(!x) return; const L = isLang; speakLong([x.title, x.what, x.why, x.who, x.doing].map(o => isT(o, L)).join(". ")); }
+async function isSave(){ const x = ISS.find(i => i.id === isOpen); if(!x) return; const L = isLang;
+  const text = [isT(x.what, L), "", ...(x.facts.map(f => "• " + isT(f, L)))].join("\n");
+  if(entries.some(e => e.kind === "research" && e.content && e.content.issue === x.id)) return toast(isLang === "ar" ? "هذه القضية موجودة في ملاحظاتك" : "This issue is already in your research notes!");
+  await addEntry("research", isT(x.title, L), { text, source: x.src.map(s => s.n + " " + s.u).join("\n"), issue: x.id }); }
+async function isAddQ(k){ const x = ISS.find(i => i.id === isOpen); if(!x) return; const q = isT(x.qs[k], isLang);
+  if(entries.some(e => e.kind === "wonder" && (e.content.text || "") === q)) return toast(isLang === "ar" ? "هذا السؤال موجود في أسئلتك" : "It's already in your questions!");
+  await addEntry("wonder", q.slice(0, 60), { text: q, qtype: { f: "factual", c: "conceptual", d: "debatable" }[k], from: "Issue explainer: " + x.title.en }); }
+const _homeIss = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeIss(); if(typeof h !== "string") return h; const a = `tileW("📚", "Wonder Library"`;
+  return h.includes('<h3 class="sect">📓 Reflect</h3>') ? h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("🌍", "Issue explainers", "linear-gradient(135deg,#0f766e,#2f6fd6)", "go('issues')", true)}</div><h3 class="sect">📓 Reflect</h3>`) : h; };
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .is-switch{display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px;box-shadow:0 2px 8px rgba(20,50,92,.08);margin-bottom:12px}.is-switch button{flex:1;border-radius:999px;padding:10px;font-weight:800;font-size:15px;background:none;color:var(--navy);font-family:inherit}.is-switch button.on{background:#e6f0ff}
+  .is-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .is-card{background:#fff;border:2px solid #dbe6f7;border-radius:18px;padding:14px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;font-family:inherit;color:var(--navy)}.is-card b{font-size:16px}.is-card:hover{border-color:#f5b921}
+  .is-em{font-size:34px}.is-card small{display:flex;gap:4px}.is-card .wl-num,.is-top .wl-num{color:#fff;font-style:normal;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800}
+  .is-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.is-top>span:last-child{font-size:13px;font-weight:700;color:var(--muted)}
+  .is-text h2{display:block;font-size:18px;margin:12px 0 4px}.is-text p{font-size:17px;line-height:1.6}
+  .is-facts{background:#fff7dc}.is-facts p{font-weight:700;margin:6px 0}
+  .is-persp .item b{color:var(--navy)}.is-persp .item p{margin-top:4px}
+  .is-q span{font-weight:800;color:var(--muted);font-size:13px}.is-q p{font-weight:700;margin:4px 0 6px}`; document.head.appendChild(st); })();
 
 start();
 </script>
