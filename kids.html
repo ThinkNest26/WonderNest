@@ -1846,6 +1846,67 @@ NEW_SCREENS.wstory = function(){ const h = _wstoryEx(); return typeof h === "str
 const _drawEx = draw;
 draw = function(){ _drawEx(); const b = document.querySelector(".head .back"); if(b && screen !== "home" && /Exhibition|Home/.test(b.textContent)) b.textContent = "‹ My journal"; };
 
+
+/* =====================================================================
+   THESAURUS: child-friendly similar words in English and Arabic, word bank
+   ===================================================================== */
+let thQ = "", thLang = "en", thRes = null, thBusy = false, thPick = null, thFrom = "home";
+const TH_LEVELS = [["🌱", "Everyday", "كلمات يومية"], ["🌿", "Stronger", "كلمات أقوى"], ["🌳", "Ambitious", "كلمات طموحة"]];
+function thesGo(word, lang){ thFrom = screen === "wstory" ? "wstory" : "home"; if(lang) thLang = lang; thPick = null; if(word){ thQ = String(word).replace(/[^\p{L}\p{M}'\- ]/gu, "").trim(); thRes = null; go("thes"); thesSearch(); } else go("thes"); }
+async function thesSearch(){
+  const w = ($("#thQ") ? $("#thQ").value : thQ).trim(); if(!w) return toast(thLang === "ar" ? "اكتب كلمة أولًا" : "Type a word first!");
+  thQ = w; thPick = null; const key = "wn_th_" + thLang + "_" + w.toLowerCase();
+  try{ const c = JSON.parse(localStorage.getItem(key) || "null"); if(c){ thRes = c; return draw(); } }catch(e){}
+  if(!aiOn()){ thRes = { ok: false, reason: "The thesaurus isn't switched on right now. Ask your teacher." }; return draw(); }
+  thBusy = true; thRes = null; draw();
+  try{ const r = await kidAI("thesaurus", { word: w, lang: thLang }); thRes = r || { ok: false }; if(r && r.ok) try{ localStorage.setItem(key, JSON.stringify(r)); }catch(e){} }
+  catch(e){ thRes = { ok: false, reason: e.message }; }
+  thBusy = false; draw();
+}
+async function thesSave(w, example, level){
+  const have = entries.filter(e => e.kind === "word").some(e => (e.content.word || "").toLowerCase() === w.toLowerCase());
+  if(have) return toast(thLang === "ar" ? "هذه الكلمة في بنك كلماتك" : "It's already in your word bank!");
+  if(await addEntry("word", w, { word: w, lang: thLang, meaning: thRes && thRes.word && thRes.word.toLowerCase() === w.toLowerCase() ? thRes.meaning : "", example: example || "", similarTo: thQ, level: level || 0 })) draw();
+}
+NEW_SCREENS.thes = function(){
+  const ar = thLang === "ar", R = thRes, bank = entries.filter(e => e.kind === "word");
+  setTimeout(() => { const i = $("#thQ"); if(i){ i.onkeydown = e => { if(e.key === "Enter") thesSearch(); }; } }, 0);
+  return khead(ar ? "المرادفات 📖" : "Thesaurus 📖", ar ? "ابحث عن كلمة أجمل" : "Find a better word", "var(--blue)", thFrom, thFrom === "wstory" ? "‹ Story" : "‹ My journal") + `<div class="body">
+    <div class="card"><div class="th-row" ${ar ? 'dir="rtl"' : ""}><input class="title" id="thQ" value="${esc(thQ)}" placeholder="${ar ? "اكتب كلمة، مثل: كبير" : "Type a word, e.g. big"}" ${ar ? 'dir="rtl"' : ""}><button class="btn" onclick="thesSearch()">${ar ? "ابحث" : "Search"}</button></div>
+      <span class="wl-seg" style="margin-top:8px;display:inline-flex"><button class="${!ar ? "on" : ""}" onclick="thLang='en';thRes=null;draw()">English</button><button class="${ar ? "on" : ""}" onclick="thLang='ar';thRes=null;draw()">العربية</button></span></div>
+    ${thBusy ? `<div class="card center">🐦 ${ar ? "أبحث عن كلمات…" : "Looking for words…"}</div>` : ""}
+    ${R && R.ok === false ? `<div class="card center">${esc(R.reason || (ar ? "لم أجد هذه الكلمة. جرّب كلمة أخرى." : "I couldn't find that word. Try another one."))}</div>` : ""}
+    ${R && R.ok ? `<div class="card th-res" ${ar ? 'dir="rtl"' : ""}><div class="th-word"><b>${esc(R.word || thQ)}</b><button class="speak" onclick="speak(${esc(JSON.stringify((R.word || thQ) + ". " + (R.meaning || "")))})">🔊</button><button class="btn small ghost" onclick="thesSave(${esc(JSON.stringify(R.word || thQ))},'',0)">＋ ${ar ? "احفظ" : "Save"}</button></div>
+      <p class="th-mean">${esc(R.meaning || "")}</p>
+      ${(R.levels || []).map((L, li) => { const lv = TH_LEVELS[Math.min(2, Math.max(0, (L.level || li + 1) - 1))]; return `<div class="th-lv"><span>${lv[0]} ${ar ? lv[2] : lv[1]}</span><div>${(L.words || []).map((x, xi) => `<button class="th-chip ${thPick === li + ":" + xi ? "on" : ""}" onclick="thPick='${li}:${xi}';draw()">${esc(x.w)}</button>`).join("")}</div></div>`; }).join("")}
+      ${thPick ? (() => { const [li, xi] = thPick.split(":").map(Number), x = ((R.levels || [])[li] || {}).words[xi] || {}; return `<div class="th-ex"><b>${esc(x.w || "")}</b><p>“${esc(x.example || "")}”</p><div><button class="speak" onclick="speak(${esc(JSON.stringify((x.w || "") + ". " + (x.example || "")))})">🔊</button><button class="btn small" onclick="thesSave(${esc(JSON.stringify(x.w || ""))},${esc(JSON.stringify(x.example || ""))},${li + 1})">＋ ${ar ? "احفظ في بنك كلماتي" : "Save to my word bank"}</button></div></div>`; })() : `<p class="wl-tip">${ar ? "💡 اضغط على كلمة لترى مثالًا." : "💡 Tap a word to see it in a sentence."}</p>`}</div>` : ""}
+    <div class="card"><h2>🗂️ ${ar ? "بنك كلماتي" : "My word bank"} <small style="font-size:14px;color:var(--muted)">${bank.length}</small></h2>
+      ${bank.length ? `<div class="th-bank">${bank.map(e => `<div ${e.content.lang === "ar" ? 'dir="rtl"' : ""}><b>${esc(e.content.word)}</b>${e.content.similarTo && e.content.similarTo !== e.content.word ? `<small> · ${e.content.lang === "ar" ? "بدلًا من" : "instead of"} “${esc(e.content.similarTo)}”</small>` : ""}${e.content.example ? `<p>${esc(e.content.example)}</p>` : e.content.meaning ? `<p>${esc(e.content.meaning)}</p>` : ""}</div>`).join("")}</div>` : `<p style="color:var(--muted);font-weight:700">${ar ? "احفظ الكلمات المفيدة هنا لتستخدمها في بحثك." : "Save useful words here to use in your research and writing."}</p>`}</div></div>`;
+};
+const _homeTh = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeTh(); if(typeof h !== "string" || !h.includes('<h3 class="sect">📓 Reflect</h3>')) return h; const n = entries.filter(e => e.kind === "word").length;
+  return h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("📖", "Thesaurus" + (n ? `<small class="jcount">${n}</small>` : ""), "linear-gradient(135deg,#1f4fb0,#8a6cf0)", "thesGo()", true)}</div><h3 class="sect">📓 Reflect</h3>`); };
+const _drawTh = draw;
+draw = function(){ _drawTh();
+  if(screen !== "wstory") return;
+  const box = document.querySelector(".wl-text"); if(!box || box.dataset.tw) return; box.dataset.tw = "1";
+  const lang = typeof wlLang !== "undefined" ? wlLang : "en";
+  const walk = n => { [...n.childNodes].forEach(c => { if(c.nodeType === 3){ const parts = c.textContent.split(/([\p{L}\p{M}'’\-]+)/u); if(parts.length < 2) return; const f = document.createDocumentFragment();
+      parts.forEach(p => { if(/^[\p{L}\p{M}'’\-]+$/u.test(p) && p.replace(/[^\p{L}]/gu, "").length > 2){ const s = document.createElement("span"); s.className = "tw"; s.textContent = p; s.onclick = () => thesGo(p.replace(/[’']s$/, ""), lang); f.appendChild(s); } else f.appendChild(document.createTextNode(p)); });
+      c.replaceWith(f); } else if(c.nodeType === 1 && c.tagName !== "MARK") walk(c); }); };
+  walk(box);
+  const tip = document.querySelector(".wl-tip"); if(tip && !tip.dataset.tw){ tip.dataset.tw = "1"; tip.insertAdjacentHTML("afterend", `<p class="wl-tip">${lang === "ar" ? "📖 اضغط على أي كلمة لتجد كلمات تشبهها." : "📖 Tap any other word to find similar words in the thesaurus."}</p>`); }
+};
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .th-row{display:flex;gap:8px}.th-row input{flex:1}
+  .th-word{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.th-word b{font-size:28px;color:var(--navy);font-family:"Fredoka",sans-serif}.th-mean{font-size:17px;font-weight:700;margin:6px 0 10px}
+  .th-lv{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed #dfe9fb}.th-lv>span{min-width:120px;font-weight:800;color:var(--muted)}.th-lv>div{display:flex;flex-wrap:wrap;gap:6px}
+  .th-chip{border:2px solid #c9d8f3;background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;color:var(--navy);font-family:inherit}.th-chip.on{background:#fff7dc;border-color:#f5b921}
+  .th-ex{margin-top:10px;background:#fff7dc;border:2px solid #f5d27a;border-radius:16px;padding:10px 14px}.th-ex b{font-size:18px;color:var(--navy)}.th-ex p{font-size:16px;margin:4px 0 8px}.th-ex>div{display:flex;gap:8px;align-items:center}
+  .th-bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.th-bank>div{background:#f5f9ff;border-radius:14px;padding:8px 12px}.th-bank b{font-size:16px;color:var(--navy)}.th-bank small{color:var(--muted);font-weight:700}.th-bank p{margin-top:2px;font-size:13.5px}
+  .tw{cursor:pointer;border-radius:4px}.tw:hover{background:#fff1c2}
+  @media (max-width:520px){.th-lv{flex-direction:column;gap:4px}}`; document.head.appendChild(st); })();
+
 start();
 </script>
 </body>
