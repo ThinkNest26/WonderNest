@@ -4553,6 +4553,34 @@ const TRES = [
     line: "Diagnose the practice. Transform the learning.",
     inside: ["Private self-diagnostic", "Ten case files: symptom, diagnosis, prescription, before and after", "Three steps to try this week for each case", "A ready-to-run 60-minute staff workshop", "Template to write a new case file"] },
 ];
+const TWS_STUDENT = [
+  ["Wonder Catcher", "Spark", "Notice, think and wonder about a provocation; choose a question to investigate."],
+  ["Concept Lens", "Connect", "Look at a topic through a specified concept and write a big idea."],
+  ["My Skill Check", "Teach", "Name an ATL skill, show evidence of it and see how it is growing."],
+  ["I Used to Think… Now I Think…", "Probe", "Make changes in thinking visible, with evidence."],
+  ["Learning Travels", "Launch", "Record where learning went: home, other subjects, the community."],
+  ["My Action Plan", "Release", "Plan and reflect on a small, student-owned action."],
+  ["My Learning X-Ray", "Read", "Look beneath what I did to what I learned, layer by layer."],
+];
+const TWS_FILES = [["Early Years", "WonderNest_Student_Thinking_Sheets_Early_Years.docx", "Drawing, talking and teacher scribing"], ["Grades 1–2", "WonderNest_Student_Thinking_Sheets_Grades_1-2.docx", "Sentence stems and picture cues"], ["Grades 3–5", "WonderNest_Student_Thinking_Sheets_Grades_3-5.docx", "Self-assessment and deeper reflection"]];
+const TWS_TEACHER = [["Provocation Planner", "Spark"], ["Concept Question Builder", "Connect"], ["ATL Skill Teaching Plan", "Teach"], ["40-Minute Inquiry Lesson", "Read · Choose · Move"], ["Ownership Dials Planner", "Release"], ["Evidence and Transfer Tracker", "Read · Launch"]];
+function twsHTML(){
+  return `<div class="top" style="margin-top:28px"><div><h1 style="font-size:23px">Worksheets</h1><p class="hint">Printable, editable Word files. Each sheet supports one WonderNest move, so it deepens inquiry rather than adding busy work.</p></div></div>
+  <div class="tres-grid">
+    <div class="card tres-card" style="border-top:5px solid #3A7BD5">
+      <div class="tres-fam" style="color:#3A7BD5">For students · three editions</div>
+      <h2>Student Thinking Sheets</h2><p class="tres-line">Seven sheets that show the thinking below the waterline.</p>
+      <ul>${TWS_STUDENT.map(([t, m, d]) => `<li><b>${esc(t)}</b> <span class="tag">${esc(m)}</span><br><span class="hint">${esc(d)}</span></li>`).join("")}</ul>
+      <div class="tws-eds">${TWS_FILES.map(([l, f, d]) => `<a class="tws-ed" href="resources/${f}" download><b>${esc(l)}</b><span>${esc(d)}</span><em>Download</em></a>`).join("")}</div>
+    </div>
+    <div class="card tres-card" style="border-top:5px solid #D9A93F">
+      <div class="tres-fam" style="color:#B8892A">For teachers</div>
+      <h2>Teacher Planning Sheets</h2><p class="tres-line">Six sheets for planning inquiry with intention, alongside your unit planner.</p>
+      <ul>${TWS_TEACHER.map(([t, m]) => `<li><b>${esc(t)}</b> <span class="tag">${esc(m)}</span></li>`).join("")}</ul>
+      <div class="tres-foot"><span class="hint">Word document · 7 pages · editable</span><a class="btn small" href="resources/WonderNest_Teacher_Planning_Sheets.docx" download>Download</a></div>
+    </div>
+  </div>`;
+}
 function tresView(){
   const card = r => `<div class="card tres-card" style="border-top:5px solid ${r.col}">
       <div class="tres-fam" style="color:${r.col}">${esc(r.fam)}</div>
@@ -4568,6 +4596,7 @@ function tresView(){
     <p class="hint">New to the toolkit? Begin with the <b>Teacher Quickstart Guide</b>, then try one Learning X-Ray tool in your own class this week.</p>
   </div><img src="resources/xray-iceberg.png" alt="The Learning X-Ray: five layers of learning, from visible activity to evidence and transfer"></div>
   <div class="tres-grid">${TRES.map(card).join("")}</div>
+  ${twsHTML()}
   <div class="card tres-how"><div class="label">How to use them</div>
     <div class="tres-steps"><div><b>1 · Meet it</b><span>Explore one tool together in a team meeting.</span></div><div><b>2 · Try it</b><span>Use it once in your class with one small focus.</span></div><div><b>3 · Bring evidence</b><span>A student quote, a work sample or a tally.</span></div><div><b>4 · Talk it through</b><span>Read · Choose · Move with colleagues.</span></div></div>
     <img src="resources/read-choose-move.png" alt="Read, Choose, Move: the WonderNest decision routine" style="width:100%;max-width:760px;display:block;margin:16px auto 0;border-radius:12px">
@@ -4587,7 +4616,12 @@ function tresView(){
 .tres-foot a{text-decoration:none}
 .tres-how{margin-top:16px}.tres-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .tres-steps div{background:var(--bg);border-radius:12px;padding:12px 14px}.tres-steps b{display:block;color:var(--navy);margin-bottom:3px}.tres-steps span{font-size:13px;color:var(--muted)}
-@media(max-width:800px){.tres-hero,.tres-grid{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+@media(max-width:800px){.tres-hero,.tres-grid{grid-template-columns:1fr}}
+.tws-eds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.tws-ed{display:flex;flex-direction:column;gap:2px;background:var(--sky);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--navy)}
+.tws-ed span{font-size:12px;color:var(--muted)}.tws-ed em{font-style:normal;font-weight:800;font-size:13px;color:var(--blue);margin-top:4px}
+.tws-ed:hover{outline:2px solid var(--blue)}
+.tres-card .tag{font-size:11px;background:var(--bg);border-radius:8px;padding:1px 7px;color:var(--muted);font-weight:700}`; document.head.appendChild(st); })();
 
 /* =====================================================================
    TEACHERS ONLY: children's pages hidden; Grade 5 PYP Exhibition codes
