@@ -1999,6 +1999,82 @@ NEW_SCREENS.home = function(){ const h = _homeGrp(); if(typeof h !== "string") r
   .g-by{color:var(--muted);font-weight:700}
   @media (max-width:640px){.g-board{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
 
+
+/* =====================================================================
+   EXHIBITION: task board with dates and journey stages, concepts,
+   and booking meetings with our mentor (shared calendar)
+   ===================================================================== */
+let kMeet = null, kMentors = null, kMeetErr = false;
+const K_CONCEPTS = ["Form","Function","Causation","Change","Connection","Perspective","Responsibility"];
+const kDay = d => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const kTime = d => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const kLate = t => t.due && t.status !== "done" && new Date(t.due + "T23:59:59") < new Date();
+
+/* task board: who, by when, which part of the journey */
+NEW_SCREENS.gtasks = function(){ const g = myGroup(); if(!g) return go("home"); const T = (g.data || {}).tasks || [], tl = (exh && exh.data.timeline) || [], cur = tl.find(m => !m.done);
+  const col = (s, title) => `<div class="g-col"><h3>${title} <small>${T.filter(t => t.status === s).length}</small></h3>${T.map((t, i) => t.status !== s ? "" : `<div class="item g-task ${s} ${kLate(t) ? "late" : ""}"><p>${esc(t.text)}</p>
+      <small>👤 ${esc(t.who || "Everyone")}${t.due ? ` · ${kLate(t) ? "⚠️ was due" : "📅 by"} ${new Date(t.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</small>${t.milestone ? `<small>🗓️ ${esc(t.milestone)}</small>` : ""}
+      <div>${s !== "todo" ? `<button class="btn small ghost" onclick="gTask(${i},'${s === "done" ? "doing" : "todo"}')">‹</button>` : ""}${s !== "done" ? `<button class="btn small" onclick="gTask(${i},'${s === "todo" ? "doing" : "done"}')">${s === "todo" ? "Start ›" : "Done ✓"}</button>` : ""}<button class="x" onclick="gTask(${i},null)">✕</button></div></div>`).join("") || `<p class="g-empty">Nothing here</p>`}</div>`;
+  return gHead("Who's doing what ✅", "Our plan for the exhibition") + `<div class="body">
+    ${cur ? `<div class="card" style="background:#fff8e6"><h2>📍 Where our class is now</h2><p style="font-weight:800;color:var(--navy)">${esc(cur.title)}${cur.date ? ` · by ${new Date(cur.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</p><p class="lbl">Plan the jobs that will get your group there.</p></div>` : ""}
+    <div class="card"><h2>＋ New task</h2><div class="mic-row">${micBtn("gtT", true)}<input class="title" id="gtT" placeholder="e.g. Email the water company with our questions"></div>
+      <div class="g-trow"><div><p class="lbl">Who?</p><select id="gtW" class="title"><option value="">Everyone</option>${(g.members || []).map(id => `<option ${id === me.student_id ? "selected" : ""}>${esc(gName(id))}</option>`).join("")}</select></div>
+        <div><p class="lbl">By when?</p><input type="date" id="gtD" class="title"></div>
+        <div><p class="lbl">Part of our journey</p><select id="gtM" class="title"><option value="">Choose…</option>${tl.map(m => `<option ${cur && cur.title === m.title ? "selected" : ""}>${esc(m.title)}</option>`).join("")}</select></div></div>
+      <button class="btn wide" style="margin-top:8px" onclick="gTaskAdd()">＋ Add task</button></div>
+    <div class="g-board">${col("todo", "⬜ To do")}${col("doing", "⏳ Doing")}${col("done", "✅ Done")}</div></div>`; };
+gTaskAdd = function(){ const t = $("#gtT").value.trim(); if(!t) return toast("Write the task first!"); const w = $("#gtW").value, due = $("#gtD").value, ms = $("#gtM").value;
+  gSave(d => { (d.tasks = d.tasks || []).push({ text: t, who: w, due, milestone: ms, status: "todo", by: me.first_name }); }, "Task added! ✅"); };
+
+/* concepts on "Our issue & questions" */
+const _ginqBase = NEW_SCREENS.ginq;
+NEW_SCREENS.ginq = function(){ const h = _ginqBase(); const g = myGroup(); if(typeof h !== "string" || !g) return h; const c = (g.data || {}).concepts || [];
+  const card = `<div class="card"><h2>💡 Our concepts</h2><p class="lbl">Which big ideas help us understand our issue? Choose one to three.</p><div class="g-chips">${K_CONCEPTS.map(k => `<button class="g-chip ${c.includes(k) ? "on" : ""}" onclick="gConcept('${k}')">${k}</button>`).join("")}</div></div>`;
+  return h.replace(/<\/div>\s*$/, card + "</div>"); };
+const gConcept = k => gSave(d => { const c = d.concepts = d.concepts || []; if(c.includes(k)) c.splice(c.indexOf(k), 1); else { if(c.length >= 3){ toast("Choose up to three"); return false; } c.push(k); } }, "");
+
+/* booking meetings */
+async function loadMeet(){
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [r, m] = await Promise.all([db.from("exh_meetings").select("*").eq("class_id", me.class_id).gte("starts_at", since).order("starts_at"), db.from("exh_mentors").select("id, name").eq("class_id", me.class_id)]);
+  kMeetErr = !!r.error; kMeet = r.data || []; kMentors = m.data || []; draw();
+}
+NEW_SCREENS.ecal = function(){
+  const g = myGroup(); if(!g) return go("home");
+  const H = gHead("Meetings 📅", "Book a time with our mentor");
+  if(kMeet === null){ loadMeet(); return H + `<div class="body"><div class="card center">Opening the calendar… 🐦</div></div>`; }
+  if(kMeetErr) return H + `<div class="body"><div class="card center">The meeting calendar isn't switched on yet. Ask your teacher.</div></div>`;
+  const mn = (kMentors || []).find(m => (m.name || "").trim().toLowerCase() === (g.mentor || "").trim().toLowerCase());
+  const now = Date.now(), ours = kMeet.filter(x => x.group_id === g.id && x.status !== "cancelled");
+  const free = mn ? kMeet.filter(x => x.kind === "mentor" && x.mentor_id === mn.id && x.status === "open" && new Date(x.starts_at) > now) : [];
+  const events = kMeet.filter(x => x.kind === "event" && x.status !== "cancelled" && new Date(x.starts_at) > now - 864e5);
+  const up = ours.filter(x => x.kind === "mentor" && new Date(x.starts_at) > now - 36e5), past = ours.filter(x => x.kind === "mentor" && new Date(x.starts_at) <= now - 36e5).reverse();
+  const when = x => `<b>${kDay(x.starts_at)} · ${kTime(x.starts_at)}</b><small>${x.minutes} minutes${x.place ? " · 📍 " + esc(x.place) : ""}</small>`;
+  return H + `<div class="body">
+    <div class="card"><h2>📌 Our booked meetings</h2>${up.map(x => `<div class="item calit booked">${when(x)}<p>With ${esc(g.mentor || "our mentor")}${x.booked_by ? ` · booked by ${esc(x.booked_by)}` : ""}</p>${x.status === "booked" && new Date(x.starts_at) > now ? `<button class="btn small ghost" style="margin-top:6px;align-self:flex-start" onclick="calCancel('${x.id}')">Cancel this booking</button>` : ""}</div>`).join("") || `<p class="g-empty">No meetings booked yet. Choose a free time below.</p>`}</div>
+    <div class="card"><h2>🟢 Free times with ${esc(g.mentor || "our mentor")}</h2>${!g.mentor ? `<p class="g-empty">Your group doesn't have a mentor yet. Your teacher will add one.</p>` : !mn ? `<p class="g-empty">We can't find your mentor's calendar yet. Ask your teacher.</p>` : free.map(x => `<div class="item calit">${when(x)}<button class="btn small leaf" style="margin-top:6px;align-self:flex-start" onclick="calBook('${x.id}')">Book this time</button></div>`).join("") || `<p class="g-empty">${esc(g.mentor)} hasn't added any free times yet. Check again soon!</p>`}
+      <p class="lbl" style="margin-top:8px">Agree with your group before you book. Your group can have 2 meetings booked at a time.</p></div>
+    ${events.length ? `<div class="card"><h2>🏛️ Class calendar</h2>${events.map(x => `<div class="item calit ${x.group_id === g.id ? "booked" : ""}">${when(x)}<p>${esc(x.title || "Event")}${x.group_id ? ` · ${esc((groups.find(y => y.id === x.group_id) || {}).name || "")}` : ""}</p></div>`).join("")}</div>` : ""}
+    ${past.length ? `<div class="card"><h2>🕘 Past meetings</h2>${past.map(x => `<div class="item calit">${when(x)}<p>${x.status === "done" ? "✅ Done" : "Booked"}${x.note ? ` · ${esc(x.note)}` : ""}</p></div>`).join("")}<button class="btn ghost wide" style="margin-top:8px" onclick="go('emeet')">📝 Write what we talked about</button></div>` : ""}</div>`;
+};
+async function calBook(id){
+  const r = await db.rpc("group_book_meeting", { p_meeting: id });
+  const why = { taken: "Someone just booked that time. Choose another!", limit: "Your group already has 2 meetings booked.", mentor: "That time belongs to a different mentor.", closed: "The exhibition is closed right now.", group: "You need to be in a group first." };
+  if(r.error || !r.data || !r.data.ok) toast(why[(r.data || {}).reason] || "Oh no, it didn't book. Try again."); else toast("Booked! 📅 Tell your group.");
+  kMeet = null; draw();
+}
+async function calCancel(id){ if(!confirm("Cancel this meeting? The time will be free for others.")) return; const r = await db.rpc("group_cancel_meeting", { p_meeting: id }); toast(r.error || !(r.data || {}).ok ? "It didn't cancel. Try again." : "Cancelled"); kMeet = null; draw(); }
+
+/* calendar tile in the group journal and on the journal home */
+const _egroupCal = NEW_SCREENS.egroup;
+NEW_SCREENS.egroup = function(){ const h = _egroupCal(); const g = myGroup(); if(typeof h !== "string" || !g) return h; const T = (g.data || {}).tasks || [], late = T.filter(kLate).length;
+  let out = h.replace(`<h3 class="sect">🔎 Our inquiry</h3>`, `<div class="tiles">${tileW("📅", "Book a meeting with " + esc(g.mentor || "our mentor"), "#1f6f8b", "kMeet=null;go('ecal')", true)}</div>${late ? `<div class="card" style="background:#fff1ee;border-left:6px solid #e0533d"><b>⚠️ ${late} task${late > 1 ? "s are" : " is"} past ${late > 1 ? "their" : "its"} date.</b> <button onclick="go('gtasks')" style="background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--navy);text-decoration:underline;cursor:pointer">Open the task board</button></div>` : ""}<h3 class="sect">🔎 Our inquiry</h3>`);
+  return out; };
+(function(){ const st = document.createElement("style"); st.textContent = `
+.g-trow{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.g-task.late{border-left:5px solid #e0533d;background:#fff1ee}.g-task small{display:block}
+.calit{display:flex;flex-direction:column;gap:2px}.calit small{color:var(--muted);font-weight:700}.calit.booked{border-left:5px solid #0f766e;background:#e9f7f3}
+@media(max-width:640px){.g-trow{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
 start();
 </script>
 </body>

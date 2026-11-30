@@ -2893,10 +2893,10 @@ function exView(){
   const pick = `<div class="card"><select onchange="exOpen(this.value)"><option value="">Choose your exhibition class…</option>${exS.classes.map(c=>`<option value="${c.id}" ${exS.cls&&exS.cls.id===c.id?"selected":""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select></div>`;
   if(!exS.cls) return top + pick + `<div class="card"><p>The PYP Exhibition space helps you guide the whole journey: passions, issues and groups, mentors, process journals, action, a digital exhibition with family feedback, and assessment.</p></div>`;
   if(!exS.exh) return top + pick + `<div class="card empty">🏆<br><br><b>Start the PYP Exhibition for ${esc(exS.cls.name)}</b><p class="hint" style="margin:8px auto 14px;max-width:520px">Children will see a 🏆 My Exhibition space in their Wonder Nest with the timeline, their passions, their group, a process journal, booths to visit and self-assessment.</p><button class="btn" onclick="exStart()">🏆 Start the exhibition</button></div>`;
-  const tabs = [["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
+  const tabs = [["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["meet","📅 Meetings"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body = "";
   if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ overview: exOverview, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + `<div class="tabs" style="max-width:none">${tabs.map(([k,l])=>`<button class="${exS.tab===k&&!exS.group&&!exS.kid?"on":""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body;
 }
 function exTimeline(){
@@ -4546,7 +4546,7 @@ const EXO_CHECKS = [
   ["Lines of inquiry", 3, (g, d) => (d.lines || []).filter(x => (x || "").trim()).length >= 2],
   ["Mentor", 4, (g) => !!(g.mentor || "").trim()],
   ["Research", 4, (g, d, en) => (d.sources || []).length > 0 || (d.questions || []).length > 0 || en.some(e => e.kind === "research")],
-  ["Mentor meeting", 4, (g, d, en) => (d.meetings || []).length > 0 || en.some(e => e.kind === "exh_mentor")],
+  ["Mentor meeting", 4, (g, d, en) => (d.meetings || []).length > 0 || en.some(e => e.kind === "exh_mentor") || (exS.meetings || []).some(m => m.group_id === g.id && m.kind === "mentor" && (m.status === "booked" || m.status === "done"))],
   ["Action plan", 5, (g, d) => !!(((d.action || {}).plan || "").trim() || ((d.action || {}).type || "").trim() || ((d.action || {}).steps || []).length)],
   ["Exhibition booth", 6, (g, d) => !!g.booth_open || Object.keys(d.booth || {}).length > 0],
 ];
@@ -4574,6 +4574,8 @@ function exOverview(){
   if(noGroup.length && stage >= 2) att.push(`<li class="r">${noGroup.length} student${noGroup.length > 1 ? "s are" : " is"} not in a group yet: ${noGroup.map(k => esc(k.first_name)).join(", ")}.</li>`);
   if(noMentor.length && stage >= 3) att.push(`<li class="a">${noMentor.length} group${noMentor.length > 1 ? "s have" : " has"} no mentor: ${noMentor.map(g => esc(g.name)).join(", ")}.</li>`);
   if(quiet.length) att.push(`<li class="a">${quiet.length} student${quiet.length > 1 ? "s have" : " has"} not added to their journal in the last 7 days: ${quiet.map(k => esc(k.first_name)).join(", ")}.</li>`);
+  exS.groups.forEach(g => { const L = (typeof exLateTasks === "function") ? exLateTasks(g) : []; if(L.length) att.push(`<li class="a"><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button> has ${L.length} overdue task${L.length > 1 ? "s" : ""} on their task board.</li>`); });
+  if(stage >= 4 && (exS.meetings || []).length) exS.groups.filter(g => g.mentor && !(exS.meetings || []).some(m => m.group_id === g.id && m.kind === "mentor" && m.status !== "cancelled")).forEach(g => att.push(`<li class="a"><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button> hasn't booked a meeting with ${esc(g.mentor)}.</li>`));
   amber.forEach(({ g, s }) => att.push(`<li class="a"><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button> should be working on: ${s.items.filter(i => i.state === "now").map(i => esc(i.label.toLowerCase())).join(", ")}.</li>`));
   const cell = i => `<td class="exo-c ${i.state}" title="${esc(i.label)}: ${i.ok ? "done" : i.state === "late" ? "overdue" : i.state === "now" ? "due now" : "later"}">${i.ok ? "✓" : i.state === "late" ? "!" : i.state === "now" ? "•" : ""}</td>`;
   return `<div class="exo-top">
@@ -4758,13 +4760,13 @@ exView = function(){
   const pick = exS.classes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${exS.classes.map(c => `<button class="chip ${exS.cls && exS.cls.id === c.id ? "on" : ""}" onclick="exOpen('${c.id}')">${esc(c.name)}</button>`).join("")}</div>` : "";
   const more = `<details class="exmore"><summary>${admin ? "＋ Another exhibition class" : "🔑 Join another exhibition class"}</summary>${admin ? create : join}</details>`;
   if(!exS.cls) return top + pick + intro + more;
-  const tabs = [["kids","👧 Students & codes"],["overview","📊 Overview"],["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
+  const tabs = [["kids","👧 Students & codes"],["overview","📊 Overview"],["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["meet","📅 Meetings"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body;
   if(exS.loading) body = `<div class="card">Loading…</div>`;
   else if(exS.tab === "kids" && !exS.group && !exS.kid) body = exKids();
   else if(!exS.exh) body = `<div class="card empty">🏆<br><br><b>Start the exhibition first</b><p class="hint" style="margin:8px auto 0;max-width:520px">Click 🏆 Start the exhibition at the top of this page. Then the timeline, groups, mentors, journals and assessment will appear here.</p></div>`;
   else if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ overview: exOverview, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + exVisBar() + `<div class="tabs" style="max-width:none">${tabs.map(([k, l]) => `<button class="${exS.tab === k && !exS.group && !exS.kid ? "on" : ""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body + (exS.tab === "kids" ? more : "");
 };
 function exVisBar(){
@@ -5698,6 +5700,87 @@ window.addEventListener("popstate", () => { if(navS.stack.length) goBack(); });
 })();
 
 setTimeout(() => { if(tc.user && view === "builder" && !unit.centralIdea){ view = "week"; render(); } }, 1800);
+
+/* =====================================================================
+   EXHIBITION MEETINGS: shared calendar for groups, mentors and the coordinator
+   ===================================================================== */
+const exM = { form: "event", msg: "", err: false };
+const mDay = d => new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const mTime = d => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+async function exLoadMeetings(){
+  if(!exS.cls) return; const since = new Date(Date.now() - 60 * 864e5).toISOString();
+  const r = await db.from("exh_meetings").select("*").eq("class_id", exS.cls.id).gte("starts_at", since).order("starts_at");
+  exM.err = !!r.error; exS.meetings = r.data || [];
+}
+const _exOpenMeet = exOpen;
+exOpen = async function(id){ exS.meetings = []; await _exOpenMeet(id); if(id){ await exLoadMeetings(); render(); } };
+const exLateTasks = g => (((g.data || {}).tasks) || []).filter(t => t.due && t.status !== "done" && new Date(t.due + "T23:59:59") < new Date());
+function exGroupMeet(g){ const M = (exS.meetings || []).filter(m => m.group_id === g.id && m.kind === "mentor" && m.status !== "cancelled"); const now = Date.now();
+  return { next: M.filter(m => new Date(m.starts_at) > now && m.status === "booked")[0] || null, done: M.filter(m => m.status === "done" || (m.status === "booked" && new Date(m.starts_at) <= now)).length, all: M }; }
+async function exMeetAdd(){
+  const kind = exM.form, dt = $("#emD").value, tm = $("#emT").value; if(!dt || !tm){ exM.msg = "Choose a date and a time."; return render(); }
+  const mins = Number($("#emL").value) || 30, reps = Math.max(1, Math.min(12, Number($("#emR").value) || 1)), place = $("#emP").value.trim();
+  const mentorId = kind === "mentor" ? $("#emMn").value : null; if(kind === "mentor" && !mentorId){ exM.msg = "Choose the mentor."; return render(); }
+  const title = kind === "event" ? ($("#emTi").value.trim() || "Class event") : "", groupId = kind === "event" ? ($("#emG").value || null) : null;
+  const start = new Date(dt + "T" + tm), rows = [];
+  for(let i = 0; i < reps; i++) rows.push({ class_id: exS.cls.id, kind, mentor_id: mentorId, title, group_id: groupId, starts_at: new Date(start.getTime() + i * mins * 6e4).toISOString(), minutes: mins, place, status: groupId ? "booked" : "open", created_by: "teacher" });
+  const { error: e } = await db.from("exh_meetings").insert(rows);
+  exM.msg = e ? "That didn't save: " + tcErr(e) : `✓ Added ${rows.length} ${kind === "event" ? "event" : "free time"}${rows.length > 1 ? "s" : ""}.`; await exLoadMeetings(); render();
+}
+async function exMeetSet(id, patch){ const { error: e } = await db.from("exh_meetings").update(patch).eq("id", id); exM.msg = e ? "That didn't save: " + tcErr(e) : "✓ Updated."; await exLoadMeetings(); render(); }
+async function exMeetDel(id){ if(!confirm("Delete this from the calendar?")) return; const { error: e } = await db.from("exh_meetings").delete().eq("id", id); exM.msg = e ? "That didn't delete: " + tcErr(e) : "✓ Deleted."; await exLoadMeetings(); render(); }
+function exMeetings(){
+  if(exM.err) return `<div class="card"><div class="label">📅 Meetings</div><p>The meeting calendar isn't switched on in the database yet. Run the <b>Exhibition meetings</b> setup in Supabase (SQL Editor), then reload this page.</p></div>`;
+  const M = exS.meetings || [], now = Date.now(), mentorName = id => (exS.mentors.find(m => m.id === id) || {}).name || "Mentor", grpName = id => (exS.groups.find(g => g.id === id) || {}).name || "";
+  const stat = exS.groups.map(g => ({ g, ...exGroupMeet(g) }));
+  const noBook = stat.filter(x => !x.next && x.g.mentor), neverMet = stat.filter(x => !x.done && x.g.mentor);
+  const up = M.filter(m => new Date(m.starts_at) > now - 36e5 && m.status !== "cancelled"), past = M.filter(m => new Date(m.starts_at) <= now - 36e5).reverse().slice(0, 40);
+  const byDay = L => { const o = {}; L.forEach(m => { const k = new Date(m.starts_at).toDateString(); (o[k] = o[k] || []).push(m); }); return Object.values(o); };
+  const row = m => `<tr class="mt-${m.status} mt-${m.kind}"><td><b>${mTime(m.starts_at)}</b><small>${m.minutes} min</small></td>
+      <td>${m.kind === "event" ? `<b>${esc(m.title || "Event")}</b>` : esc(mentorName(m.mentor_id))}<small>${m.place ? esc(m.place) : ""}</small></td>
+      <td>${m.group_id ? `<button class="link" onclick="exS.group='${m.group_id}';render()">${esc(grpName(m.group_id))}</button>${m.booked_by ? `<small>booked by ${esc(m.booked_by)}</small>` : ""}` : `<span class="hint">${m.kind === "mentor" ? "Free" : "Whole class"}</span>`}</td>
+      <td><span class="mt-st ${m.kind === "event" && m.status === "open" ? "event" : m.status}">${m.kind === "event" && m.status === "open" ? "Scheduled" : { open: "Free", booked: "Booked", done: "Done", cancelled: "Cancelled" }[m.status]}</span>${m.note ? `<small>${esc(m.note)}</small>` : ""}</td>
+      <td class="mt-act">${[m.status === "booked" ? `<button class="link" onclick="exMeetSet('${m.id}',{status:'done'})">Mark done</button>` : "", m.status === "booked" && m.kind === "mentor" ? `<button class="link" onclick="exMeetSet('${m.id}',{status:'open',group_id:null,booked_by:null,booked_at:null})">Free it</button>` : "", `<button class="link" onclick="exMeetDel('${m.id}')">Delete</button>`].filter(Boolean).join(" · ")}</td></tr>`;
+  const table = L => byDay(L).map(d => `<div class="mt-day">${mDay(d[0].starts_at)}</div><table class="mt-t"><tbody>${d.map(row).join("")}</tbody></table>`).join("");
+  const f = exM.form;
+  return `${exM.msg ? `<div class="card" style="background:#eef8f2;border-color:#bfe3cd">${esc(exM.msg)}</div>` : ""}
+  <div class="mt-top">
+    <div class="card"><div class="label">Groups without an upcoming meeting</div>${noBook.length ? noBook.map(x => `<div class="mt-flag"><button class="link" onclick="exS.group='${x.g.id}';render()">${esc(x.g.name)}</button> <span class="hint">· ${esc(x.g.mentor)}${x.done ? ` · met ${x.done}×` : " · not met yet"}</span></div>`).join("") : `<p class="hint">Every group with a mentor has a meeting booked.</p>`}
+      ${exS.groups.filter(g => !g.mentor).length ? `<p class="hint" style="margin-top:8px">No mentor yet: ${exS.groups.filter(g => !g.mentor).map(g => esc(g.name)).join(", ")}</p>` : ""}</div>
+    <div class="card mt-tiles"><div><b>${up.filter(m => m.status === "booked").length}</b><span>booked meetings coming up</span></div><div><b>${up.filter(m => m.status === "open").length}</b><span>free times offered</span></div><div><b>${neverMet.length}</b><span>groups not met yet</span></div></div>
+  </div>
+  <div class="card"><div class="label">＋ Add to the calendar</div>
+    <div class="chips" style="margin-bottom:10px"><button class="chip ${f === "event" ? "on" : ""}" onclick="exM.form='event';render()">Class event (e.g. presentation slots, rehearsal, exhibition day)</button><button class="chip ${f === "mentor" ? "on" : ""}" onclick="exM.form='mentor';render()">Free time for a mentor</button></div>
+    <div class="mt-form">
+      ${f === "event" ? `<div><label>Title</label><input type="text" id="emTi" placeholder="e.g. Presentation to Grade 4"></div><div><label>Group (optional)</label><select id="emG"><option value="">Whole class</option>${exS.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select></div>`
+        : `<div><label>Mentor</label><select id="emMn"><option value="">Choose…</option>${exS.mentors.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></div>`}
+      <div><label>Date</label><input type="date" id="emD"></div><div><label>Start</label><input type="time" id="emT" step="300"></div>
+      <div><label>Length</label><select id="emL">${[10, 15, 20, 30, 45, 60, 90].map(n => `<option value="${n}" ${n === 30 ? "selected" : ""}>${n} min</option>`).join("")}</select></div>
+      <div><label>How many in a row</label><select id="emR">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => `<option>${n}</option>`).join("")}</select></div>
+      <div style="grid-column:1/-1"><label>Where</label><input type="text" id="emP" placeholder="e.g. Library, Hall, Online"></div></div>
+    <button class="btn" style="margin-top:10px" onclick="exMeetAdd()">＋ Add</button>
+    <p class="hint" style="margin-top:8px">Mentors add their own free times on their mentor page. Groups book them from their group journal. Everything appears here.</p></div>
+  <div class="card"><div class="label">Coming up</div>${up.length ? table(up) : `<p class="hint">Nothing on the calendar yet.</p>`}</div>
+  ${past.length ? `<details class="card"><summary class="label" style="cursor:pointer">Past meetings and events (${past.length})</summary>${table(past)}</details>` : ""}`;
+}
+/* group page: tasks and meetings for the coordinator */
+const _exGroupViewMeet = exGroupView;
+exGroupView = function(){ const h = _exGroupViewMeet(); const g = exS.groups.find(x => x.id === exS.group); if(!g) return h;
+  const T = (g.data || {}).tasks || [], gm = exGroupMeet(g), late = exLateTasks(g);
+  const card = `<div class="grid2"><div class="card"><div class="label">📅 Booked mentor meetings</div>${gm.all.length ? gm.all.slice().reverse().map(m => `<div class="hist"><b>${mDay(m.starts_at)} · ${mTime(m.starts_at)}</b> · ${{ open: "Free", booked: "Booked", done: "Done", cancelled: "Cancelled" }[m.status]}${m.booked_by ? ` · by ${esc(m.booked_by)}` : ""}${m.note ? `<br>${esc(m.note)}` : ""}</div>`).join("") : `<p class="hint">No meetings booked yet.</p>`}<button class="link" onclick="exS.group=null;exS.tab='meet';render()">Open the meetings calendar</button></div>
+    <div class="card"><div class="label">⏰ Task deadlines</div>${T.filter(t => t.due && t.status !== "done").sort((a, b) => a.due.localeCompare(b.due)).map(t => `<div class="hist" ${late.includes(t) ? 'style="background:#fdecea"' : ""}>${esc(t.text)} <span class="hint">· ${esc(t.who || "Everyone")} · ${late.includes(t) ? "overdue, was due" : "due"} ${mDay(t.due)}${t.milestone ? ` · ${esc(t.milestone)}` : ""}</span></div>`).join("") || `<p class="hint">No dated tasks waiting. Students add dates on their task board.</p>`}</div></div>`;
+  return h + card; };
+(function(){ const st = document.createElement("style"); st.textContent = `
+.mt-top{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:16px}.mt-top .card{margin-bottom:0}
+.mt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:center}.mt-tiles div{display:flex;flex-direction:column}.mt-tiles b{font-size:26px;color:var(--navy)}.mt-tiles span{font-size:12.5px;color:var(--muted)}
+.mt-flag{padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mt-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mt-form input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;background:#fff}.mt-form label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.mt-day{font-weight:800;color:var(--navy);margin:14px 0 6px;font-size:14px}.mt-t{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}.mt-t td:nth-child(2){width:24%}.mt-t td:nth-child(3){width:24%}.mt-t td:nth-child(4){width:16%}
+.mt-t td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.mt-t td small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.mt-t td:first-child{width:80px}.mt-act{text-align:right;white-space:nowrap}
+.mt-st{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:800}.mt-st.open{background:#e8f1ff;color:#2f6fd6}.mt-st.booked{background:#e3f5ea;color:#2f8a5c}.mt-st.done{background:#f0f0f0;color:#555}.mt-st.cancelled{background:#fde0dc;color:#b0322a}.mt-st.event{background:#fff1cf;color:#8a5a00}
+.mt-event td:nth-child(2) b{color:#8a5a00}
+@media(max-width:900px){.mt-top,.mt-form{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
 
 render();
 initAuth();
