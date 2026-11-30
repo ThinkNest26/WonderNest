@@ -13,6 +13,7 @@
 <script src="objectives.js"></script>
 <script src="issues.js"></script>
 <script src="toolkit.js"></script>
+<script src="lp.js"></script>
 <style>
   :root{
     --navy:#14325c; --blue:#2f6fd6; --sky:#e8f1ff; --sun:#ffc83d; --coral:#ff7a59;
@@ -809,6 +810,7 @@ function render(){
   else if(view === "cycle") m.innerHTML = cycleView();
   else if(view === "td") m.innerHTML = tdView();
   else if(view === "toolkit") m.innerHTML = xtkView();
+  else if(view === "lpweek") m.innerHTML = lpfWeekView();
   else if(view === "tres") m.innerHTML = tresView();
   else if(view === "poiup") m.innerHTML = poiUploadView();
   else if(view === "progress") m.innerHTML = progressView();
@@ -5484,6 +5486,53 @@ function xtkView(){
 }
 (function(){ const st = document.createElement("style"); st.textContent = TOOLKIT.css; document.head.appendChild(st); })();
 
+
+/* =====================================================================
+   LIBRARY → LEARNER PROFILE: attribute of the week planner + student wheels
+   ===================================================================== */
+const lpfS = { k: "Inquirers", lang: "en", band: "up" };
+if(!LIB_TABS.some(t => t[0] === "lpweek")) LIB_TABS.splice(Math.max(0, LIB_TABS.findIndex(t => t[0] === "toolkit") + 1), 0, ["lpweek", "🌟 Learner profile"]);
+const LPFB = [["kg", "KG", "رياض الأطفال"], ["lo", "Grades 1–2", "الصفان 1–2"], ["up", "Grades 3–5", "الصفوف 3–5"]];
+function lpfAttr(){ return (window.LP_ATTR || []).find(a => a.k === lpfS.k) || window.LP_ATTR[0]; }
+function lpfPlanHTML(a, L, forDoc){
+  const ar = L === "ar", t = o => esc(o ? (o[L] || o.en) : ""), h = (en, x) => ar ? x : en;
+  return `<div class="lp-plan" ${ar ? 'dir="rtl"' : ""}><h2 style="color:${a.c}">${a.ic} ${t(a.name)} <small>${ar ? esc(window.LP_NAMES_PL[a.k] || "") : esc(a.k)}</small></h2>
+    <p class="lp-mean">${t(a.mean)}</p>
+    <h3>✅ ${h("I can…", "أستطيع…")}</h3><table class="lp-t">${LPFB.map(([b, en, x]) => `<tr><th>${h(en, x)}</th><td>${t(a.ican[b])}</td></tr>`).join("")}</table>
+    <h3>🧠 ${h("Thinking routine", "روتين التفكير")}: ${esc(a.routine.n)}</h3><p>${t(a.routine.how)}</p>
+    <h3>📚 ${h("Picture book", "قصة مصورة")}</h3><p>${esc(a.book)}</p>
+    <h3>💬 ${h("Discussion question", "سؤال للنقاش")}</h3><p>${t(a.q)}</p>
+    <h3>👪 ${h("Message for parents", "رسالة لأولياء الأمور")}</h3><p>${esc(a.parent.en)}</p><p dir="rtl" style="text-align:right">${esc(a.parent.ar)}</p></div>`;
+}
+function lpfPoster(){ const a = lpfAttr(), L = lpfS.lang, ar = L === "ar";
+  printWin(a.k + " poster", `<div class="pst" ${ar ? 'dir="rtl"' : ""}><div class="ic" style="background:${a.c}">${a.ic}</div><h1>${esc(ar ? a.name.ar : a.name.en)}</h1><h2>${esc(ar ? a.name.en : a.name.ar)}</h2><p class="m">${esc(a.mean[L])}</p><p class="ic2">${esc((a.ican[lpfS.band] || a.ican.up)[L])}</p><p class="ft">${esc(settings.school || "")} · ${ar ? "ملف المتعلم في البكالوريا الدولية" : "IB learner profile"}</p></div>`,
+    `@page{size:A4;margin:14mm}.pst{text-align:center;border:6px solid ${a.c};border-radius:28px;padding:40px 30px;min-height:240mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.ic{width:200px;height:200px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:120px;opacity:.9}.pst h1{font-size:64px;margin:10px 0 0;color:${a.c}}.pst h2{font-size:34px;margin:0;color:#14325c}.m{font-size:28px;max-width:150mm;line-height:1.4}.ic2{font-size:22px;background:#fff7dc;border-radius:16px;padding:14px 20px;max-width:150mm}.ft{margin-top:auto;color:#888;font-size:14px}`); }
+function lpfWord(){ const a = lpfAttr(); wordDownload("WonderNest - " + a.k + " - week planner", `<h1>🌟 ${esc(a.k)}: attribute of the week</h1>` + lpfPlanHTML(a, "en", true) + `<br style="page-break-before:always">` + lpfPlanHTML(a, "ar", true)); }
+function lpfParentWord(){ const a = lpfAttr(); wordDownload("WonderNest - " + a.k + " - parent message", `<h1>${a.ic} ${esc(a.k)} · ${esc(window.LP_NAMES_PL[a.k] || "")}</h1><p>Dear parents,</p><p>${esc(a.mean.en)}</p><p>${esc(a.parent.en)}</p><hr><div dir="rtl" style="text-align:right"><p>أولياء الأمور الكرام،</p><p>${esc(a.mean.ar)}</p><p>${esc(a.parent.ar)}</p></div>`); }
+function lpfWeekView(){
+  const A = window.LP_ATTR || [], a = lpfAttr(), ar = lpfS.lang === "ar";
+  return `<div class="top"><div><div class="crumb">WonderNest</div><h1>🌟 Learner profile</h1></div></div>
+    <div class="card"><p class="hint" style="margin-bottom:10px">Choose an attribute of the week. You get child-friendly meanings, "I can" statements for each phase, a thinking routine, a picture book, a discussion question and a parent message in English and Arabic. Grade 5 students tag attributes in their exhibition journal and give each other 🪶 feathers, which builds each child's profile wheel.</p>
+      <div class="lp-grid">${A.map(x => `<button class="lp-card ${x.k === a.k ? "on" : ""}" style="--c:${x.c}" onclick="lpfS.k='${x.k}';render()"><span>${x.ic}</span><b>${esc(x.k)}</b><small>${esc(window.LP_NAMES_PL[x.k] || "")}</small></button>`).join("")}</div></div>
+    <div class="card"><div class="actions" style="margin-top:0;flex-wrap:wrap;gap:8px"><div class="tabs" style="margin:0"><button class="${!ar ? "on" : ""}" onclick="lpfS.lang='en';render()">English</button><button class="${ar ? "on" : ""}" onclick="lpfS.lang='ar';render()">العربية</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select onchange="lpfS.band=this.value" style="width:auto">${LPFB.map(([b, en]) => `<option value="${b}" ${lpfS.band === b ? "selected" : ""}>Poster for ${en}</option>`).join("")}</select><button class="btn small ghost" onclick="lpfPoster()">🖨️ A4 poster</button><button class="btn small ghost" onclick="lpfWord()">📄 Week planner (Word)</button><button class="btn small ghost" onclick="lpfParentWord()">👪 Parent message (Word)</button></div></div>
+      ${lpfPlanHTML(a, lpfS.lang)}</div>`;
+}
+function lpfKidCounts(kid){ const c = {}; (exS.entries || []).filter(e => e.student_id === kid && e.kind === "journal").forEach(e => (e.content.lp || []).forEach(k => c[k] = (c[k] || 0) + 1));
+  (exS.groups || []).forEach(g => ((g.data && g.data.feathers) || []).filter(f => f.to === kid).forEach(f => c[f.lp] = (c[f.lp] || 0) + 1)); return c; }
+const _exKidLp = exKidView;
+exKidView = function(){ const h = _exKidLp(); const k = exS.kids.find(x => x.id === exS.kid); if(!k || !h) return h; const c = lpfKidCounts(k.id), tot = Object.values(c).reduce((a, b) => a + b, 0);
+  const fe = (exS.groups || []).flatMap(g => ((g.data && g.data.feathers) || []).filter(f => f.to === k.id));
+  return h + `<div class="card"><div class="label">🌟 Learner profile wheel</div><div style="display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;align-items:start">${lpWheelSVG(c, { size: 260 })}<div>${tot ? (window.LP_ATTR || []).filter(a => c[a.k]).sort((a, b) => c[b.k] - c[a.k]).map(a => `<p>${a.ic} <b>${esc(a.k)}</b> × ${c[a.k]}</p>`).join("") : `<p class="hint">Not tagged yet. Students tag attributes in their process journal, and friends give 🪶 feathers.</p>`}
+    ${fe.length ? `<div class="label" style="margin-top:10px">🪶 Feathers from friends</div>${fe.map(f => `<p>${(window.LP_ATTR.find(a => a.k === f.lp) || {}).ic || ""} <b>${esc(f.from || "")}</b>: ${esc(f.note || "")}</p>`).join("")}` : ""}</div></div></div>`; };
+const _exGroupLp = exGroupView;
+exGroupView = function(){ const h = _exGroupLp(); const g = exS.groups.find(x => x.id === exS.group); const F = (g && g.data && g.data.feathers) || []; if(!h || !F.length) return h;
+  return h + `<div class="card"><div class="label">🪶 Feathers for friends (${F.length})</div>${F.map(f => `<p>${(window.LP_ATTR.find(a => a.k === f.lp) || {}).ic || ""} <b>${esc(f.from || "")} → ${esc(grpKidName(f.to))}</b> · ${esc(f.lp)}: ${esc(f.note || "")}</p>`).join("")}</div>`; };
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.lp-card{border:2px solid #e3ebf8;background:#fff;border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}.lp-card span{font-size:28px}.lp-card b{color:var(--c);font-size:14px}.lp-card small{color:var(--muted);font-size:12px}.lp-card.on{border-color:var(--c);background:#fffaf0}
+  .lp-plan h2{font-size:24px;margin:12px 0 4px}.lp-plan h2 small{font-size:15px;color:var(--muted);font-weight:700}.lp-plan h3{font-size:16px;margin:14px 0 4px;color:#14325c}.lp-mean{font-size:17px;font-weight:700;background:#fff7dc;border-radius:12px;padding:10px 14px}
+  .lp-t{width:100%;border-collapse:collapse}.lp-t th{width:130px;text-align:start;color:var(--muted);font-size:13px;padding:6px;vertical-align:top}.lp-t td{padding:6px;border-bottom:1px solid #e3ebf8}`; document.head.appendChild(st); })();
+
 /* ---------- hide everything that needs children's own logins ---------- */
 sumVoicesCard = () => "";
 function teacherOnly(m){
@@ -6053,6 +6102,137 @@ function exActivity(){
 .exa-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.exa-quick button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12.5px;color:var(--navy)}
 .exa-fbrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}.exa-fbrow label{display:flex;gap:6px;align-items:center}
 .exa-group{border-color:#c9d8f3}`; document.head.appendChild(st); })();
+
+/* =====================================================================
+   COORDINATOR AREA: its own sidebar tab, for the school coordinator only
+   (school admins), opened with a coordinator code checked by the server.
+   Holds the Exhibition monitoring: Overview, Activity & feedback, Meetings.
+   ===================================================================== */
+const coS = { status: null, unlocked: false, tab: "overview", msg: "", busy: false, change: false };
+const CO_TABS = [["overview","📊 Overview"],["activity","🗂️ Activity & feedback"],["meet","📅 Meetings"]];
+const CO_HOURS = 3;
+function coKey(){ return "wn_coord_" + (sch.school ? sch.school.id : "") + "_" + (tc.user ? tc.user.id : ""); }
+function coRemembered(){ try{ const t = Number(sessionStorage.getItem(coKey()) || 0); return t && Date.now() - t < CO_HOURS * 3600e3; }catch(e){ return false; } }
+function coRemember(on){ try{ if(on) sessionStorage.setItem(coKey(), String(Date.now())); else sessionStorage.removeItem(coKey()); }catch(e){} }
+
+/* sidebar button, under School */
+(function(){
+  const side = document.querySelector(".side"); if(!side) return;
+  const ref = side.querySelector('.nav[data-view="reviews"]') || side.querySelector('.nav[data-view="school"]');
+  const b = document.createElement("button"); b.className = "nav"; b.dataset.view = "coord"; b.textContent = "🧭 Coordinator"; b.style.display = "none";
+  if(ref) ref.parentNode.insertBefore(b, ref); else side.appendChild(b);
+  b.addEventListener("click", () => { view = "coord"; error = ""; coS.msg = ""; exS.group = null; exS.kid = null; render(); });
+})();
+function coSide(){
+  const b = document.querySelector('.side .nav[data-view="coord"]'); if(!b) return;
+  b.style.display = (db && tc.user && schoolAdmin()) ? "" : "none";
+  b.textContent = coS.unlocked ? "🧭 Coordinator" : "🧭 Coordinator 🔒";
+}
+
+async function coLoadStatus(){
+  if(coS.busy) return; coS.busy = true;
+  const { data, error: e } = await db.rpc("coord_status");
+  coS.busy = false;
+  coS.status = e ? { missing: true } : (data || { admin: false, has_code: false });
+  if(!e && coS.status.has_code && coRemembered()) coS.unlocked = true;
+  render();
+}
+async function coUnlock(){
+  const v = ($("#coCode") || {}).value || "";
+  if(!v.trim()){ coS.msg = "Type your coordinator code."; return render(); }
+  const { data, error: e } = await db.rpc("coord_unlock", { p_code: v });
+  if(e){ coS.msg = tcErr(e); return render(); }
+  if(data === true){ coS.unlocked = true; coS.msg = ""; coRemember(true); toast("Coordinator area unlocked"); }
+  else coS.msg = "That code didn't work. Try again.";
+  render();
+}
+async function coSetCode(){
+  const a = ($("#coNew") || {}).value || "", b = ($("#coNew2") || {}).value || "", old = ($("#coOld") || {}).value || null;
+  if(a.trim().length < 6){ coS.msg = "Use at least 6 letters or numbers."; return render(); }
+  if(a.trim() !== b.trim()){ coS.msg = "The two codes are not the same."; return render(); }
+  const { data, error: e } = await db.rpc("coord_set_code", { p_new: a, p_old: old });
+  if(e){ coS.msg = tcErr(e); return render(); }
+  if(!data || !data.ok){ coS.msg = (data && data.msg) || "The code was not saved."; return render(); }
+  coS.status.has_code = true; coS.unlocked = true; coS.change = false; coS.msg = ""; coRemember(true);
+  toast("Coordinator code saved"); render();
+}
+function coLock(){ coS.unlocked = false; coS.msg = ""; coRemember(false); render(); }
+
+function coordView(){
+  const top = `<div class="top"><div><div class="crumb">WonderNest</div><h1>🧭 Coordinator</h1></div>${coS.unlocked ? `<button class="btn ghost small" onclick="coLock()">🔒 Lock</button>` : ""}</div>${error ? `<div class="err">⚠️ ${esc(error)}</div>` : ""}`;
+  const msg = coS.msg ? `<div class="err">⚠️ ${esc(coS.msg)}</div>` : "";
+  if(!db || !tc.user) return top + `<div class="card">Please sign in first.</div>`;
+  if(!sch.loaded) return top + `<div class="card">Loading…</div>`;
+  if(!schoolAdmin()) return top + `<div class="card co-lock"><span>🔒</span><div><b>This area is for the school coordinator.</b><p class="hint">Only school admins can open it, with the coordinator code.</p></div></div>`;
+  if(coS.status === null){ coLoadStatus(); return top + `<div class="card">Loading…</div>`; }
+  if(coS.status.missing) return top + `<div class="card co-lock"><span>🛠️</span><div><b>The coordinator lock is not set up yet.</b><p class="hint">Run the coordinator code setup (SQL) in Supabase once, then reload this page.</p></div></div>`;
+  if(!coS.unlocked){
+    if(!coS.status.has_code) return top + msg + `<div class="card co-gate"><div class="co-ico">🧭</div><h2>Create your coordinator code</h2>
+      <p class="hint">Choose a code only you know. You will type it to open this area. At least 6 letters or numbers.</p>
+      <input id="coNew" type="password" autocomplete="new-password" placeholder="New code"><input id="coNew2" type="password" autocomplete="new-password" placeholder="Type it again" onkeydown="if(event.key==='Enter')coSetCode()">
+      <button class="btn wide" onclick="coSetCode()">Save my code</button></div>`;
+    return top + msg + `<div class="card co-gate"><div class="co-ico">🔒</div><h2>Coordinator area</h2>
+      <p class="hint">Type your coordinator code to open it.</p>
+      <input id="coCode" type="password" autocomplete="current-password" placeholder="Coordinator code" onkeydown="if(event.key==='Enter')coUnlock()">
+      <button class="btn wide" onclick="coUnlock()">Unlock</button></div>`;
+  }
+  /* unlocked: Exhibition monitoring */
+  if(exS.classes === null){ myClasses().then(c => { exS.classes = c.filter(x => x.grade === "Grade 5"); if(exS.classes.length === 1 && !exS.cls) exOpen(exS.classes[0].id); else render(); }); return top + `<div class="card">Loading…</div>`; }
+  const change = `<details class="card co-change" ${coS.change ? "open" : ""} ontoggle="coS.change=this.open"><summary>🔑 Change my coordinator code</summary>
+    <div class="co-row"><input id="coOld" type="password" placeholder="Current code"><input id="coNew" type="password" autocomplete="new-password" placeholder="New code"><input id="coNew2" type="password" autocomplete="new-password" placeholder="New code again"><button class="btn small" onclick="coSetCode()">Save</button></div></details>`;
+  if(!exS.classes.length) return top + msg + `<div class="card empty">🏆<br><br>No Grade 5 exhibition class yet. Set one up in <b>🏆 PYP Exhibition</b>.</div>` + change;
+  const pick = exS.classes.length > 1 || !exS.cls ? `<div class="card"><select onchange="exS.group=null;exS.kid=null;exOpen(this.value)"><option value="">Choose the exhibition class…</option>${exS.classes.map(c => `<option value="${c.id}" ${exS.cls && exS.cls.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>` : "";
+  if(!exS.cls) return top + msg + pick + change;
+  if(exS.loading) return top + msg + pick + `<div class="card">Loading…</div>`;
+  if(!exS.exh) return top + msg + pick + `<div class="card empty">🏆<br><br>The exhibition for ${esc(exS.cls.name)} has not started yet. Start it in <b>🏆 PYP Exhibition</b>.</div>` + change;
+  let body;
+  if(exS.group) body = `<button class="link" onclick="exS.group=null;render()">‹ Back to ${esc((CO_TABS.find(t => t[0] === coS.tab) || CO_TABS[0])[1])}</button>` + exGroupView();
+  else if(exS.kid) body = `<button class="link" onclick="exS.kid=null;render()">‹ Back</button>` + exKidView();
+  else body = ({ overview: exOverview, activity: exActivity, meet: exMeetings })[coS.tab]();
+  /* links inside these pages: coordinator tabs stay here, other tabs open the Exhibition page */
+  body = body.replace(/exS\.tab=(\\?')([a-z]+)\1/g, (m, q, t) => CO_TABS.some(x => x[0] === t) ? `coS.tab=${q}${t}${q}` : `view=${q}exh${q};exS.tab=${q}${t}${q}`);
+  const tabs = `<div class="tabs extabs" style="max-width:none">${CO_TABS.map(([k, l]) => `<button class="${coS.tab === k && !exS.group && !exS.kid ? "on" : ""}" onclick="coS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>`;
+  return top + msg + `<div class="card co-intro"><span>🏆</span><div><b>PYP Exhibition · ${esc(exS.cls.name)}</b><p class="hint">Where every group is, everything they are doing, and your feedback. Class teachers manage students, groups and mentors in 🏆 PYP Exhibition.</p></div></div>` + pick + tabs + body + change;
+}
+
+/* the main page draws the coordinator area in place of the unit builder */
+const _builderViewCo = builderView;
+builderView = function(){ return view === "coord" ? coordView() : _builderViewCo(); };
+const _renderCo = render;
+render = function(){
+  if(view === "coord" && db && tc.user && sch.loaded && !schoolAdmin()){ coS.unlocked = false; }
+  _renderCo();
+  try{ coSide(); }catch(e){}
+  if(view === "coord"){ document.querySelectorAll(".nav[data-view]").forEach(n => n.classList.toggle("on", n.dataset.view === "coord")); const i = coS.unlocked ? null : document.getElementById(coS.status && coS.status.has_code ? "coCode" : "coNew"); if(i && document.activeElement !== i && !coS.msg) i.focus(); }
+};
+
+/* class teachers: Overview and Activity & feedback now live in the Coordinator area */
+const _exViewCo = exView;
+exView = function(){
+  if(exS.tab === "overview" || exS.tab === "activity") exS.tab = "kids";
+  const h = _exViewCo();
+  return typeof h === "string" ? h.replace(/<button class="[^"]*" onclick="exS\.tab='(overview|activity)';exS\.group=null;exS\.kid=null;render\(\)">[^<]*<\/button>/g, "") : h;
+};
+
+(function(){
+  const st = document.createElement("style");
+  st.textContent = `
+  .co-gate{max-width:420px;margin:30px auto;text-align:center;padding:30px 26px}
+  .co-gate .co-ico{font-size:44px;margin-bottom:6px}
+  .co-gate h2{margin:0 0 6px;font-size:22px}
+  .co-gate input,.co-change input{box-sizing:border-box;border:1.5px solid #d6deea;border-radius:12px;padding:11px 14px;font:inherit;background:#fff;outline:none}
+  .co-gate input:focus,.co-change input:focus{border-color:#2f6fd6;box-shadow:0 0 0 3px #2f6fd622}
+  .co-gate input{display:block;width:100%;margin:10px 0;text-align:center;letter-spacing:3px;font-size:17px}
+  .co-gate .btn{margin-top:6px}
+  .co-lock,.co-intro{display:flex;gap:14px;align-items:center}
+  .co-lock>span,.co-intro>span{font-size:30px}
+  .co-intro{background:#f3f0ff;border-color:#d9d0fb}
+  .co-change summary{cursor:pointer;font-weight:700}
+  .co-change .co-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .co-change .co-row input{flex:1;min-width:150px}
+  `;
+  document.head.appendChild(st);
+})();
 
 render();
 initAuth();

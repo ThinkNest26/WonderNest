@@ -10,6 +10,7 @@
 <script src="wonder-library.js"></script>
 <script src="issues.js"></script>
 <script src="toolkit.js"></script>
+<script src="lp.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2227,6 +2228,54 @@ const _gfbTfb = NEW_SCREENS.gfb;
 NEW_SCREENS.gfb = function(){ const h = _gfbTfb(); const g = myGroup(); if(typeof h !== "string" || !g) return h;
   const C = ((g.data || {}).cfb || []).filter(f => !f.private).slice().reverse(); if(!C.length) return h;
   return h.replace('<div class="body">', `<div class="body">${C.map(f => `<div class="card" style="border-left:6px solid #0f766e"><h2>💬 From ${esc(f.by || "our teacher")}</h2><p style="font-weight:700">${esc(f.text)}</p><p class="lbl">${new Date(f.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p></div>`).join("")}`); };
+
+
+/* =====================================================================
+   LEARNER PROFILE: tag journal entries, my profile wheel, feathers for friends
+   ===================================================================== */
+const LPA = window.LP_ATTR || [];
+let jLp = [], fthTo = "", fthLp = "";
+const lpName = k => { const a = LPA.find(x => x.k === k); return a ? a.ic + " " + a.name.en : k; };
+const _ejLp = NEW_SCREENS.ejournal;
+NEW_SCREENS.ejournal = function(){ const h = _ejLp(); if(typeof h !== "string") return h; const a = '<button class="btn wide leaf" style="margin-top:10px" onclick="saveJournal()">';
+  if(!h.includes(a)) return h;
+  return h.replace(a, `<p class="lbl" style="margin-top:12px">🌟 Which learner profile attributes did I show?</p><div class="lp-pick">${LPA.map(x => `<button type="button" class="${jLp.includes(x.k) ? "on" : ""}" onclick="const i=jLp.indexOf('${x.k}');if(i<0)jLp.push('${x.k}');else jLp.splice(i,1);this.classList.toggle('on')">${x.ic} ${esc(x.name.en)}</button>`).join("")}</div>` + a); };
+const _addEntryLp = addEntry;
+addEntry = async function(kind, title, content){
+  if(kind === "journal" && jLp.length) content = Object.assign({}, content, { lp: jLp.slice() });
+  const r = await _addEntryLp(kind, title, content); if(r && kind === "journal") jLp = []; return r; };
+function lpCounts(){ const c = {}; entries.filter(e => e.kind === "journal").forEach(e => (e.content.lp || []).forEach(k => c[k] = (c[k] || 0) + 1));
+  const g = typeof myGroup === "function" && groups.length ? myGroup() : null; ((g && g.data && g.data.feathers) || []).filter(f => f.to === me.student_id).forEach(f => c[f.lp] = (c[f.lp] || 0) + 1); return c; }
+NEW_SCREENS.lpwheel = function(){
+  const c = lpCounts(), total = Object.values(c).reduce((a, b) => a + b, 0), g = groups.length ? myGroup() : null, got = ((g && g.data && g.data.feathers) || []).filter(f => f.to === me.student_id);
+  const sorted = LPA.slice().sort((a, b) => (c[b.k] || 0) - (c[a.k] || 0)), top = total ? sorted[0] : null, grow = total ? sorted[sorted.length - 1] : null;
+  return khead("My learner profile 🌟", "My profile wheel", "linear-gradient(135deg,#2f6fd6,#d39b0a)", "home", "‹ My journal") + `<div class="body">
+    <div class="card center">${lpWheelSVG(c, { size: 300 })}<p class="lbl" style="margin-top:6px">${total ? `I have shown learner profile attributes <b>${total}</b> times so far.` : "Your wheel fills up when you tag attributes in your process journal and when friends give you feathers. 🪶"}</p></div>
+    ${top ? `<div class="card lp-two"><div><b>⭐ My strongest</b><p>${top.ic} ${esc(top.name.en)}</p><small>${esc(top.mean.en)}</small></div><div><b>🌱 One to grow</b><p>${grow.ic} ${esc(grow.name.en)}</p><small>${esc(grow.ican.up.en)}</small></div></div>` : ""}
+    <div class="card"><h2>📖 What do they mean?</h2>${LPA.map(a => `<div class="lp-row"><span style="background:${a.c}">${a.ic}</span><div><b>${esc(a.name.en)} <small>${esc(a.name.ar)}</small> · ${c[a.k] || 0}</b><p>${esc(a.mean.en)}</p></div></div>`).join("")}</div>
+    ${got.length ? `<div class="card"><h2>🪶 Feathers from my friends</h2>${got.map(f => `<div class="item"><b>${esc(lpName(f.lp))}</b> · from ${esc(f.from || "")}<p>${esc(f.note || "")}</p></div>`).join("")}</div>` : ""}</div>`;
+};
+NEW_SCREENS.feathers = function(){
+  const g = groups.length ? myGroup() : null; if(!g) return go("home"); const F = (g.data || {}).feathers || [], mates = (g.members || []).filter(id => id !== me.student_id);
+  return khead("Feathers for friends 🪶", "Notice your group's learner profile", "var(--leaf)", "egroup", "‹ Group journal") + `<div class="body">
+    <div class="card"><h2>🪶 Give a feather</h2><p class="lbl">Who showed a learner profile attribute?</p><div class="g-chips">${mates.map(id => `<button class="g-chip ${fthTo === id ? "on" : ""}" onclick="fthTo='${id}';draw()">${esc(gName(id))}</button>`).join("") || "<p>Your group has no other members yet.</p>"}</div>
+      <p class="lbl" style="margin-top:8px">Which attribute?</p><div class="lp-pick">${LPA.map(x => `<button class="${fthLp === x.k ? "on" : ""}" onclick="fthLp='${x.k}';draw()">${x.ic} ${esc(x.name.en)}</button>`).join("")}</div>
+      <p class="lbl" style="margin-top:8px">What did they do?</p><textarea id="fthN" placeholder="Omar was a great communicator when he led our interview."></textarea>
+      <button class="btn wide leaf" style="margin-top:8px" onclick="giveFeather()">🪶 Give feather</button></div>
+    <div class="card"><h2>🪶 Our feathers <small style="font-size:14px;color:var(--muted)">${F.length}</small></h2>${F.slice().reverse().map(f => `<div class="item"><b>${esc(gName(f.to))}</b> · ${esc(lpName(f.lp))}<p>${esc(f.note || "")}</p><small style="color:var(--muted);font-weight:700">from ${esc(f.from || "")} · ${esc(f.date || "")}</small></div>`).join("") || `<p class="lbl">No feathers yet. Be the first to notice something great!</p>`}</div></div>`;
+};
+function giveFeather(){ const n = $("#fthN").value.trim(); if(!fthTo) return toast("Choose a friend first!"); if(!fthLp) return toast("Choose an attribute!"); if(n.length < 5) return toast("Write what they did!");
+  gSave(d => { (d.feathers = d.feathers || []).push({ to: fthTo, from: me.first_name, fromId: me.student_id, lp: fthLp, note: n, date: new Date().toLocaleDateString("en-GB") }); }, "Feather given! 🪶").then(() => { fthTo = ""; fthLp = ""; draw(); }); }
+const _egLp = NEW_SCREENS.egroup;
+NEW_SCREENS.egroup = function(){ const h = _egLp(); if(typeof h !== "string") return h; const g = groups.length ? myGroup() : null, n = ((g && g.data && g.data.feathers) || []).length;
+  return h.replace('<h3 class="sect">🔎 Our inquiry</h3>', `<div class="tiles">${tileW("🪶", "Feathers for friends" + (n ? `<small class="jcount">${n}</small>` : ""), "linear-gradient(135deg,#0f766e,#d39b0a)", "go('feathers')", true)}</div><h3 class="sect">🔎 Our inquiry</h3>`); };
+const _homeLp = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeLp(); if(typeof h !== "string" || !h.includes('<h3 class="sect">📓 Reflect</h3>')) return h;
+  return h.replace('<h3 class="sect">📓 Reflect</h3>', `<h3 class="sect">📓 Reflect</h3><div class="tiles">${tileW("🌟", "My learner profile wheel", "linear-gradient(135deg,#2f6fd6,#d39b0a)", "go('lpwheel')", true)}</div>`); };
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .lp-pick{display:flex;flex-wrap:wrap;gap:6px}.lp-pick button{border:2px solid #dbe6f7;background:#fff;border-radius:999px;padding:6px 11px;font-weight:800;font-size:14px;color:var(--navy);font-family:inherit}.lp-pick button.on{background:#fff1c2;border-color:#f5b921}
+  .lp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lp-two>div{background:#f5f9ff;border-radius:14px;padding:10px 12px}.lp-two p{font-size:18px;font-weight:900;color:var(--navy);margin:4px 0}.lp-two small{color:var(--muted);font-weight:700}
+  .lp-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed #e3ebf8}.lp-row>span{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;opacity:.9}.lp-row b{color:var(--navy)}.lp-row small{color:var(--muted)}.lp-row p{font-size:14.5px;margin-top:2px}`; document.head.appendChild(st); })();
 
 start();
 </script>
