@@ -2198,6 +2198,36 @@ NEW_SCREENS.home = function(){ const h = _homeTk(); if(typeof h !== "string" || 
   return h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("🧰", "Exhibition toolkit", "linear-gradient(135deg,#b45309,#f59e0b)", "go('tk')", true)}</div><h3 class="sect">📓 Reflect</h3>`); };
 (function(){ const st = document.createElement("style"); st.textContent = TOOLKIT.css + `.tk-block{font-size:16px}.tk-secs{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}`; document.head.appendChild(st); })();
 
+
+/* =====================================================================
+   FEEDBACK FROM MY TEACHER: teacher feedback on my journal, research
+   and reflections, and messages to our group
+   ===================================================================== */
+const tfbSeenKey = () => "wn_tfb_seen_" + (me ? me.student_id : "");
+function tfbList(){
+  const out = [];
+  (entries || []).forEach(e => ((e.content || {}).tfb || []).filter(f => !f.private).forEach(f => out.push({ f, on: { journal: "your journal", research: "your research note", wonder: "your question", passion: "your passions", exh_mentor: "your mentor meeting notes", exh_self: "your self-assessment", exh_reflect: "your reflection" }[e.kind] || "your work", snip: ((e.content || {}).text || (e.content || {}).talked || e.title || "").slice(0, 120) })));
+  const g = (typeof myGroup === "function" && groups && groups.length) ? myGroup() : null;
+  if(g) ((g.data || {}).cfb || []).filter(f => !f.private).forEach(f => out.push({ f, on: "your group", snip: "" }));
+  return out.sort((a, b) => String(b.f.at).localeCompare(String(a.f.at)));
+}
+function tfbNew(){ let seen = ""; try { seen = localStorage.getItem(tfbSeenKey()) || ""; } catch(e){} return tfbList().filter(x => String(x.f.at) > seen).length; }
+NEW_SCREENS.tfbk = function(){
+  const L = tfbList(); try { localStorage.setItem(tfbSeenKey(), new Date().toISOString()); } catch(e){}
+  return khead("From my teacher 💬", "Feedback on my learning", "#0f766e", "home", "‹ My journal") + `<div class="body">
+    ${L.map(x => `<div class="card" style="border-left:6px solid #0f766e"><p class="lbl" style="margin:0">💬 ${esc(x.f.by || "Your teacher")} · about ${esc(x.on)} · ${new Date(x.f.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+      <p style="font-size:17px;font-weight:700;margin-top:6px">${esc(x.f.text)}</p>${x.snip ? `<p class="lbl" style="margin-top:6px">You wrote: “${esc(x.snip)}${x.snip.length >= 120 ? "…" : ""}”</p>` : ""}</div>`).join("") || `<div class="card center">When your teacher gives you feedback, it will appear here. 🐦</div>`}</div>`;
+};
+const _homeTfb = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeTfb(); if(typeof h !== "string" || !h.includes('<h3 class="sect">📓 Reflect</h3>')) return h;
+  const n = tfbList().length, fresh = tfbNew(); if(!n) return h;
+  return h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("💬", "From my teacher" + (fresh ? `<small class="jcount">${fresh} new</small>` : ""), "#0f766e", "go('tfbk')", true)}</div><h3 class="sect">📓 Reflect</h3>`); };
+/* teacher messages also appear in the group's "Feedback for us" */
+const _gfbTfb = NEW_SCREENS.gfb;
+NEW_SCREENS.gfb = function(){ const h = _gfbTfb(); const g = myGroup(); if(typeof h !== "string" || !g) return h;
+  const C = ((g.data || {}).cfb || []).filter(f => !f.private).slice().reverse(); if(!C.length) return h;
+  return h.replace('<div class="body">', `<div class="body">${C.map(f => `<div class="card" style="border-left:6px solid #0f766e"><h2>💬 From ${esc(f.by || "our teacher")}</h2><p style="font-weight:700">${esc(f.text)}</p><p class="lbl">${new Date(f.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p></div>`).join("")}`); };
+
 start();
 </script>
 </body>

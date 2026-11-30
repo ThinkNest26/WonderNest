@@ -2899,7 +2899,7 @@ function exView(){
   const tabs = [["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["meet","📅 Meetings"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body = "";
   if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ overview: exOverview, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, activity: exActivity, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + `<div class="tabs" style="max-width:none">${tabs.map(([k,l])=>`<button class="${exS.tab===k&&!exS.group&&!exS.kid?"on":""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body;
 }
 function exTimeline(){
@@ -4763,13 +4763,13 @@ exView = function(){
   const pick = exS.classes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${exS.classes.map(c => `<button class="chip ${exS.cls && exS.cls.id === c.id ? "on" : ""}" onclick="exOpen('${c.id}')">${esc(c.name)}</button>`).join("")}</div>` : "";
   const more = `<details class="exmore"><summary>${admin ? "＋ Another exhibition class" : "🔑 Join another exhibition class"}</summary>${admin ? create : join}</details>`;
   if(!exS.cls) return top + pick + intro + more;
-  const tabs = [["overview","📊 Overview"],["kids","👧 Students"],["groups","💡 Groups"],["mentors","🧑‍🏫 Mentors"],["meet","📅 Meetings"],["timeline","🗓️ Timeline"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
+  const tabs = [["overview","📊 Overview"],["activity","🗂️ Activity & feedback"],["kids","👧 Students"],["groups","💡 Groups"],["mentors","🧑‍🏫 Mentors"],["meet","📅 Meetings"],["timeline","🗓️ Timeline"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body;
   if(exS.loading) body = `<div class="card">Loading…</div>`;
   else if(exS.tab === "kids" && !exS.group && !exS.kid) body = exKids();
   else if(!exS.exh) body = `<div class="card empty">🏆<br><br><b>Start the exhibition first</b><p class="hint" style="margin:8px auto 0;max-width:520px">Click 🏆 Start the exhibition at the top of this page. Then the timeline, groups, mentors, journals and assessment will appear here.</p></div>`;
   else if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ overview: exOverview, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, activity: exActivity, meet: exMeetings, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + exVisBar() + `<div class="tabs" style="max-width:none">${tabs.map(([k, l]) => `<button class="${exS.tab === k && !exS.group && !exS.kid ? "on" : ""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body + (exS.tab === "kids" ? more : "");
 };
 function exVisBar(){
@@ -5935,6 +5935,124 @@ exGroups = function(){
 .grp select,.grp input[type=number]{border:1.5px solid var(--line);border-radius:10px;padding:8px 30px 8px 10px;font-size:14px;background:#fff;-webkit-appearance:none;appearance:none;height:40px}
 .grp select{background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat}
 .grp input[type=number]{padding-right:10px;width:70px}`; document.head.appendChild(st); })();
+
+
+/* =====================================================================
+   EXHIBITION ACTIVITY & FEEDBACK: one feed of everything students,
+   groups and mentors do, with feedback from the coordinator.
+   Feedback on a child's work is saved on that entry (content.tfb);
+   feedback to a group is saved in the group (data.cfb).
+   ===================================================================== */
+const exA = { type: "all", group: "", days: 14, onlyNew: false, open: null, given: false };
+const EXA_TYPES = [["all", "Everything"], ["journal", "📓 Journals"], ["research", "🔎 Research"], ["wonder", "❓ Questions"], ["passion", "❤️ Passions"], ["mentor", "🧑‍🏫 Mentors"], ["meeting", "📅 Meetings"], ["peer", "💌 Feedback from others"], ["reflect", "🌟 Reflections"]];
+const EXA_QUICK = ["Great thinking! 🌟", "Tell me more about how you found this out.", "Which concept does this connect to?", "What will you do next?", "Remember to say where your information came from.", "How does this help your central idea?"];
+const exaSeenKey = () => "wn_exa_seen_" + (exS.cls ? exS.cls.id : "");
+const exaSeen = () => { try { return localStorage.getItem(exaSeenKey()) || ""; } catch(e){ return ""; } };
+function exaMarkSeen(){ try { localStorage.setItem(exaSeenKey(), new Date().toISOString()); } catch(e){} exA.onlyNew = false; render(); }
+const exaGroupOf = kid => exS.groups.find(g => (g.members || []).includes(kid));
+const exaWhen = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+function exaItems(){
+  const out = [], kindMap = { journal: "journal", research: "research", wonder: "wonder", passion: "passion", exh_mentor: "mentor", exh_self: "reflect", exh_reflect: "reflect" };
+  const label = { journal: "Journal entry", research: "Research note", wonder: "Question", passion: "Passions and issues", exh_mentor: "Mentor meeting (written by the student)", exh_self: "Self-assessment", exh_reflect: "Reflection" };
+  exS.entries.forEach(e => { const t = kindMap[e.kind]; if(!t) return; const c = e.content || {};
+    let body = c.text || c.talked || c.comment || "";
+    if(e.kind === "passion") body = [(c.passions || []).length ? "❤️ " + c.passions.join(", ") : "", ...(c.issues || []).map((i, n) => `${["🥇", "🥈", "🥉"][n] || "•"} ${i.text}`), c.why ? "💭 " + c.why : ""].filter(Boolean).join("\n");
+    if(e.kind === "exh_reflect") body = Object.entries(c).filter(([k, v]) => typeof v === "string" && v && k !== "tfb").map(([k, v]) => `${k} ${v}`).join("\n");
+    if(e.kind === "exh_self") body = [Object.entries(c.ratings || {}).map(([k, v]) => `${k}: ${"⭐".repeat(v)}`).join(" · "), c.comment].filter(Boolean).join("\n");
+    if(e.kind === "exh_mentor" && c.next) body += "\n➡️ " + c.next;
+    if(e.kind === "wonder" && !body) body = e.title || "";
+    out.push({ id: "e" + e.id, src: "entry", ref: e, type: t, at: e.created_at, kid: e.student_id, group: (exaGroupOf(e.student_id) || {}).id, what: label[e.kind], title: e.kind === "research" ? e.title : "", body, photo: c.photo, mood: c.mood, skill: c.skill, fb: c.tfb || [] }); });
+  exS.feedback.forEach(f => { const c = f.content || {}, mentor = f.author_type === "mentor";
+    out.push({ id: "f" + f.id, src: "group", ref: f, type: mentor ? "mentor" : "peer", at: f.created_at, group: f.group_id, what: mentor ? `Note from mentor ${f.author_name || ""}` : `Feedback from ${f.author_type === "student" ? (exS.kids.find(k => k.id === f.author_student) || {}).first_name || "a classmate" : (f.author_name || "a visitor")}`,
+      body: [c.talked, c.next ? "➡️ " + c.next : "", c.star1 ? "⭐ " + c.star1 : "", c.star2 ? "⭐ " + c.star2 : "", c.wish ? "🪄 " + c.wish : ""].filter(Boolean).join("\n") }); });
+  (exS.meetings || []).filter(m => m.kind === "mentor" && m.group_id && m.status !== "cancelled").forEach(m => {
+    const mn = (exS.mentors.find(x => x.id === m.mentor_id) || {}).name || "their mentor";
+    if(m.booked_at) out.push({ id: "mb" + m.id, src: "group", type: "meeting", at: m.booked_at, group: m.group_id, what: "Meeting booked", body: `${m.booked_by || "The group"} booked a meeting with ${mn} for ${exaWhen(m.starts_at)}${m.place ? " · " + m.place : ""}.` });
+    if(m.status === "done") out.push({ id: "md" + m.id, src: "group", type: "meeting", at: m.starts_at, group: m.group_id, what: `Meeting with ${mn} done`, body: m.note || "" }); });
+  exS.groups.forEach(g => ((g.data || {}).gmeetings || []).forEach((gm, i) => { const p = String(gm.date || "").split("/"), d = p.length === 3 ? new Date(+p[2], +p[1] - 1, +p[0], 12) : null;
+    if(d) out.push({ id: "gm" + g.id + i, src: "group", type: "mentor", at: d.toISOString(), group: g.id, what: `Group meeting (written by ${gm.by || "the group"})`, body: [gm.decided, gm.next ? "➡️ " + gm.next : ""].filter(Boolean).join("\n") }); }));
+  // group-level coordinator feedback is attached to the item it answered
+  const cfb = {}; exS.groups.forEach(g => ((g.data || {}).cfb || []).forEach(f => { (cfb[f.ref || ("g" + g.id)] = cfb[f.ref || ("g" + g.id)] || []).push(f); }));
+  out.forEach(it => { if(it.src === "group") it.fb = cfb[it.id] || []; });
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+async function exaSend(itemId, groupLevel){
+  const box = $("#exaT_" + itemId), text = box ? box.value.trim() : ""; if(!text) return toast("Write your feedback first");
+  const priv = !!($("#exaP_" + itemId) || {}).checked, fb = { text, private: priv, by: ((tc.user && tc.user.user_metadata && (tc.user.user_metadata.full_name || tc.user.user_metadata.name)) || "Your teacher"), at: new Date().toISOString() };
+  const it = exaItems().find(x => x.id === itemId);
+  if(groupLevel || !it || it.src === "group"){
+    const gid = it ? it.group : itemId.replace(/^g/, ""); const r = await db.from("exh_groups").select("data").eq("id", gid).single(); if(r.error){ error = tcErr(r.error); return render(); }
+    const d = r.data.data || {}; (d.cfb = d.cfb || []).push({ ...fb, ref: it ? it.id : itemId }); const u = await db.from("exh_groups").update({ data: d }).eq("id", gid); if(u.error){ error = tcErr(u.error); return render(); }
+    const g = exS.groups.find(x => x.id === gid); if(g) g.data = d;
+  } else {
+    const e = it.ref, r = await db.from("entries").select("content").eq("id", e.id).single(); if(r.error){ error = tcErr(r.error); return render(); }
+    const c = r.data.content || {}; (c.tfb = c.tfb || []).push(fb); const u = await db.from("entries").update({ content: c }).eq("id", e.id); if(u.error){ error = tcErr(u.error); return render(); }
+    e.content = c;
+  }
+  exA.open = null; toast(priv ? "Note saved (teachers only) ✓" : "Feedback sent ✓"); render();
+}
+function exaFeedbackBox(it){
+  const id = it.id;
+  return exA.open === id ? `<div class="exa-fb">
+      <div class="exa-quick">${EXA_QUICK.map(q => `<button onclick="const t=$('#exaT_${id}');t.value=(t.value?t.value+' ':'')+${esc(JSON.stringify(q))};t.focus()">${esc(q)}</button>`).join("")}</div>
+      <textarea id="exaT_${id}" rows="2" placeholder="Write feedback ${it.src === "entry" ? "for " + esc((exS.kids.find(k => k.id === it.kid) || {}).first_name || "the student") : "for the group"}…"></textarea>
+      <div class="exa-fbrow"><label><input type="checkbox" id="exaP_${id}" style="width:auto"> Private note (only teachers see it)</label><span><button class="link" onclick="exA.open=null;render()">Cancel</button> <button class="btn small" onclick="exaSend('${id}')">Send</button></span></div></div>`
+    : `<button class="link exa-give" onclick="exA.open='${id}';render();setTimeout(()=>{const t=$('#exaT_${id}');if(t)t.focus()},30)">💬 Give feedback</button>`;
+}
+function exActivity(){
+  const seen = exaSeen(), since = Date.now() - exA.days * 864e5;
+  let L = exaItems();
+  const fresh = x => !seen || String(x.at) > seen;
+  const counts = {}; L.filter(x => new Date(x.at) > Date.now() - 7 * 864e5).forEach(x => counts[x.type] = (counts[x.type] || 0) + 1);
+  const newN = L.filter(fresh).length;
+  if(exA.given) L = L.filter(x => (x.fb || []).length);
+  if(exA.type !== "all") L = L.filter(x => x.type === exA.type);
+  if(exA.group) L = L.filter(x => x.group === exA.group);
+  if(exA.onlyNew) L = L.filter(fresh);
+  if(exA.days) L = L.filter(x => new Date(x.at) > since);
+  const kidN = id => { const k = exS.kids.find(k => k.id === id); return k ? `${k.picture || ""} ${k.first_name}` : ""; };
+  const grpN = id => (exS.groups.find(g => g.id === id) || {}).name || "";
+  const days = {}; L.forEach(x => { const k = new Date(x.at).toDateString(); (days[k] = days[k] || []).push(x); });
+  const icon = { journal: "📓", research: "🔎", wonder: "❓", passion: "❤️", mentor: "🧑‍🏫", meeting: "📅", peer: "💌", reflect: "🌟" };
+  const item = x => `<div class="exa-item ${fresh(x) ? "new" : ""}"><div class="exa-ic">${icon[x.type] || "•"}</div><div class="exa-main">
+      <div class="exa-top"><b>${x.kid ? esc(kidN(x.kid)) : esc(grpN(x.group))}</b>${x.kid && x.group ? `<button class="link exa-g" onclick="exA.group='${x.group}';render()">${esc(grpN(x.group))}</button>` : ""}<span class="exa-what">${esc(x.what)}</span>${fresh(x) ? `<span class="exa-newtag">New</span>` : ""}<small>${new Date(x.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small></div>
+      ${x.title ? `<p class="exa-title">${esc(x.title)}</p>` : ""}${x.body ? `<p class="exa-body">${esc(x.body).replace(/\n/g, "<br>")}</p>` : ""}
+      ${x.mood || x.skill ? `<p class="hint">${esc(x.mood || "")} ${x.skill ? "· Skill: " + esc(x.skill) : ""}</p>` : ""}
+      ${x.photo ? `<img src="${x.photo}" class="exa-photo" alt="">` : ""}
+      ${(x.fb || []).map(f => `<div class="exa-given ${f.private ? "priv" : ""}">💬 <b>${esc(f.by || "Teacher")}</b>${f.private ? " · private note" : ""}: ${esc(f.text)}</div>`).join("")}
+      ${exaFeedbackBox(x)}</div></div>`;
+  const chip = ([k, l]) => `<button class="chip ${exA.type === k ? "on" : ""}" onclick="exA.type='${k}';render()">${l}${k !== "all" && counts[k] ? ` <small>${counts[k]}</small>` : ""}</button>`;
+  const gSel = exA.group ? exS.groups.find(g => g.id === exA.group) : null;
+  return `<div class="card exa-bar">
+      <div class="chips" style="margin:0">${EXA_TYPES.map(chip).join("")}</div>
+      <div class="exa-filters"><select onchange="exA.group=this.value;render()"><option value="">All groups</option>${exS.groups.map(g => `<option value="${g.id}" ${exA.group === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
+        <select onchange="exA.days=Number(this.value);render()">${[[7, "Last 7 days"], [14, "Last 14 days"], [30, "Last 30 days"], [0, "All time"]].map(([v, l]) => `<option value="${v}" ${exA.days === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <label class="exa-tog"><input type="checkbox" style="width:auto" ${exA.onlyNew ? "checked" : ""} onchange="exA.onlyNew=this.checked;render()"> Only new (${newN})</label>
+        <label class="exa-tog"><input type="checkbox" style="width:auto" ${exA.given ? "checked" : ""} onchange="exA.given=this.checked;render()"> With my feedback</label>
+        ${newN ? `<button class="btn small ghost" onclick="exaMarkSeen()">✓ Mark all as seen</button>` : ""}</div></div>
+    ${gSel ? `<div class="card exa-group"><div class="actions" style="margin-top:0"><div><div class="label" style="margin:0">Feedback to ${esc(gSel.name)}</div><p class="hint">${(gSel.members || []).map(kidName).map(esc).join(", ")}${gSel.mentor ? " · Mentor: " + esc(gSel.mentor) : ""}</p></div><span><button class="link" onclick="exS.group='${gSel.id}';render()">Open group</button> · <button class="link" onclick="exA.group='';render()">Show all groups</button></span></div>
+        ${exaFeedbackBox({ id: "g" + gSel.id, src: "group", group: gSel.id }).replace('💬 Give feedback', '💬 Write to the whole group')}
+        ${((gSel.data || {}).cfb || []).filter(f => f.ref === "g" + gSel.id).map(f => `<div class="exa-given ${f.private ? "priv" : ""}">💬 ${esc(f.text)} <span class="hint">· ${exaWhen(f.at)}${f.private ? " · private" : ""}</span></div>`).join("")}</div>` : ""}
+    ${L.length ? Object.values(days).map(d => `<div class="exa-day">${new Date(d[0].at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div><div class="card exa-list">${d.map(item).join("")}</div>`).join("")
+      : `<div class="card empty">🗂️<br><br><b>Nothing here yet</b><p class="hint" style="margin:8px auto 0;max-width:440px">${exA.type !== "all" || exA.group || exA.onlyNew || exA.given ? "Try another filter or a longer time period." : "As students write journals, research, book meetings and get feedback, it will all appear here."}</p></div>`}`;
+}
+(function(){ const st = document.createElement("style"); st.textContent = `
+.exa-bar{display:flex;flex-direction:column;gap:12px}.exa-bar .chip small{background:var(--sky);border-radius:10px;padding:0 6px;margin-left:3px;font-size:11px}
+.exa-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.exa-filters select{width:auto;height:40px;padding:0 34px 0 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;-webkit-appearance:none;appearance:none;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 17px) 17px,calc(100% - 12px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+.exa-tog{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--muted)}
+.exa-day{font-weight:800;color:var(--navy);margin:18px 4px 8px;font-size:14px}
+.exa-list{padding:4px 0}.exa-item{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}.exa-item:last-child{border-bottom:0}.exa-item.new{background:#fffbea}
+.exa-ic{font-size:20px;width:30px;text-align:center;flex-shrink:0}.exa-main{flex:1;min-width:0}
+.exa-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.exa-top b{color:var(--navy)}.exa-top small{margin-left:auto;color:var(--muted)}.exa-g{font-size:12.5px}
+.exa-what{font-size:12.5px;color:var(--muted)}.exa-newtag{background:#f5b921;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px}
+.exa-title{font-weight:700;margin-top:4px}.exa-body{margin-top:4px;line-height:1.55;font-size:14.5px;white-space:normal;overflow-wrap:anywhere}
+.exa-photo{max-width:260px;max-height:200px;border-radius:10px;margin-top:8px;display:block}
+.exa-given{background:#eef8f2;border-left:4px solid #3bb07a;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:13.5px}.exa-given.priv{background:#f4f4f6;border-left-color:#98a2b3}
+.exa-give{margin-top:6px;font-size:13px}
+.exa-fb{margin-top:10px;background:var(--bg);border-radius:12px;padding:10px}.exa-fb textarea{width:100%;font-size:14px}
+.exa-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.exa-quick button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12.5px;color:var(--navy)}
+.exa-fbrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}.exa-fbrow label{display:flex;gap:6px;align-items:center}
+.exa-group{border-color:#c9d8f3}`; document.head.appendChild(st); })();
 
 render();
 initAuth();
