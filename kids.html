@@ -1207,8 +1207,8 @@ const NEW_SCREENS = {
   epass(){ const p = lastE("passion"), c = (p && p.content) || { passions: [], issues: [] };
     return khead("My passions ❤️", "What do I care about?", "var(--coral)", "exh", "‹ Exhibition") + `<div class="body">
       <div class="card"><h2>❤️ Things I love or care about</h2><div class="mic-row">${micBtn("pa1")}<textarea id="pa1" placeholder="One per line: animals, football, cooking, my grandma…">${esc((c.passions||[]).join("\n"))}</textarea></div></div>
-      <div class="card"><h2>🌍 Issues that connect to my passions</h2><p style="font-weight:700;color:var(--muted);margin-bottom:8px">An issue is a problem in the world that people are trying to solve.</p>
-        ${[0,1,2].map(i=>`<div style="margin-bottom:10px"><input class="title" id="is${i}" placeholder="Issue ${i+1}" value="${esc(((c.issues||[])[i]||{}).text||"")}"><select id="isg${i}" class="title" style="margin-top:6px"><option value="">Which goal? (SDG)</option>${SDG_NAMES.map((n,k)=>`<option value="${k+1}" ${Number(((c.issues||[])[i]||{}).sdg)===k+1?"selected":""}>${k+1}. ${n}</option>`).join("")}</select></div>`).join("")}
+      <div class="card"><h2>🌍 Issues that connect to my passions</h2><p style="font-weight:700;color:var(--muted);margin-bottom:8px">An issue is a problem in the world that people are trying to solve. Put the one you care about most first: your teacher uses your 3 choices to make groups.</p>
+        ${[0,1,2].map(i=>`<div style="margin-bottom:10px"><p class="lbl">${["🥇 My 1st choice","🥈 My 2nd choice","🥉 My 3rd choice"][i]}</p><input class="title" id="is${i}" placeholder="Issue ${i+1}" value="${esc(((c.issues||[])[i]||{}).text||"")}"><select id="isg${i}" class="title" style="margin-top:6px"><option value="">Which goal? (SDG)</option>${SDG_NAMES.map((n,k)=>`<option value="${k+1}" ${Number(((c.issues||[])[i]||{}).sdg)===k+1?"selected":""}>${k+1}. ${n}</option>`).join("")}</select></div>`).join("")}
         ${aiOn() ? `<button class="btn ghost wide" onclick="askIssue()">🐦 Help me find an issue</button>` : ""}
         ${issueHelp ? `<div class="birdsays"><img src="wondernest-mark.png" alt=""><div>${(issueHelp.questions||[]).map(q=>`<p>❓ ${esc(q)}</p>`).join("")}</div></div>` : ""}</div>
       <div class="card"><h2>💭 Why does this matter to me?</h2><div class="mic-row">${micBtn("paW")}<textarea id="paW">${esc(c.why||"")}</textarea></div></div>
@@ -1906,6 +1906,98 @@ draw = function(){ _drawTh();
   .th-bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.th-bank>div{background:#f5f9ff;border-radius:14px;padding:8px 12px}.th-bank b{font-size:16px;color:var(--navy)}.th-bank small{color:var(--muted);font-weight:700}.th-bank p{margin-top:2px;font-size:13.5px}
   .tw{cursor:pointer;border-radius:4px}.tw:hover{background:#fff1c2}
   @media (max-width:520px){.th-lv{flex-direction:column;gap:4px}}`; document.head.appendChild(st); })();
+
+
+/* =====================================================================
+   GROUP JOURNAL: one place for the whole group, next to "My journal"
+   ===================================================================== */
+const G_ROLES = ["📋 Leader", "🔎 Researcher", "✍️ Scribe", "🎨 Designer", "🎤 Speaker", "⏰ Time keeper", "💻 Tech helper"];
+const G_RULES = ["We listen to each other", "Everyone shares ideas", "We help each other", "We finish our tasks on time", "We disagree kindly"];
+const _egroupOld = NEW_SCREENS.egroup;
+function gCards(){ const h = _egroupOld(); if(typeof h !== "string") return []; const p = h.split('<div class="card">'); p.shift();
+  return p.map((c, i) => '<div class="card">' + (i === p.length - 1 ? c.replace(/<\/div>\s*$/, "") : c)); }
+const gName = id => id === me.student_id ? me.first_name : mateName(id);
+const gHead = (title, hi) => khead(title, hi, "var(--leaf)", "egroup", "‹ Group journal");
+async function gSave(fn, msg){ const g = await freshGroup(); g.data = g.data || {}; if(fn(g.data) === false) return; const { error } = await db.from("exh_groups").update({ data: g.data }).eq("id", g.id);
+  if(error) return toast("Oh no, it didn't save. Try again."); if(msg) toast(msg); draw(); }
+NEW_SCREENS.egroup = function(){
+  const g = myGroup(); if(!g){ screen = "home"; return NEW_SCREENS.home(); } const d = g.data || {}, ag = d.agreement || {}, T = d.tasks || [];
+  const tl = (ic, label, bg, to, count) => tileW(ic, label + (count ? `<small class="jcount">${count}</small>` : ""), bg, `go('${to}')`);
+  return khead(`👥 ${esc(g.name)}`, "Our group journal", "var(--leaf)", "home", "‹ My journal") + `<div class="body">
+    <div class="card"><h2>👥 Our group</h2><div class="g-mem">${(g.members || []).map(id => `<span><b>${esc(gName(id))}</b>${(ag.roles || {})[id] ? `<small>${esc(ag.roles[id])}</small>` : ""}${(ag.agreed || []).includes(id) ? " ✋" : ""}</span>`).join("")}</div>${g.mentor ? `<p class="lbl" style="margin-top:8px">🧑‍🏫 Our mentor: ${esc(g.mentor)}</p>` : ""}</div>
+    <h3 class="sect">🤝 Working together</h3>
+    <div class="tiles">${tl("🤝", "Agreement & roles", "#0f766e", "gagree", (ag.agreed || []).length ? (ag.agreed || []).length + "/" + (g.members || []).length : "")}${tl("✅", "Who's doing what", "var(--blue)", "gtasks", T.filter(t => t.status !== "done").length)}</div>
+    <h3 class="sect">🔎 Our inquiry</h3>
+    <div class="tiles">${tl("🌍", "Our issue & questions", "var(--coral)", "ginq", (d.questions || []).length)}${tl("📚", "Shared research", "var(--lilac)", "gres", (d.sources || []).length)}${tl("🗓️", "Group meetings", "#b45309", "gmeet", (d.gmeetings || []).length)}${tl("💌", "Feedback for us", "#be123c", "gfb")}</div>
+    <h3 class="sect">🌱 Action & exhibition</h3>
+    <div class="tiles">${tl("🌱", "Action plan", "var(--leaf)", "gact", ((d.action || {}).steps || []).length)}${tl("🏛️", "Our booth", "#8a6cf0", "gbooth")}${tileW("🌟", "Group reflection" + ((d.reflections || []).length ? `<small class="jcount">${d.reflections.length}</small>` : ""), "#f59e0b", "go('grefl')", true)}</div></div>`;
+};
+const gPart = (title, hi, idx) => function(){ if(!myGroup()) return go("home"); const c = gCards(); return gHead(title, hi) + `<div class="body">${idx.map(i => c[i] || "").join("")}</div>`; };
+NEW_SCREENS.ginq = gPart("Our issue & questions 🌍", "What are we inquiring into?", [0, 1]);
+NEW_SCREENS.gact = gPart("Action plan 🌱", "How will we make a difference?", [3]);
+NEW_SCREENS.gbooth = gPart("Our booth 🏛️", "What visitors will see", [4]);
+NEW_SCREENS.gfb = gPart("Feedback for us 💌", "From our mentor and visitors", [5]);
+NEW_SCREENS.gres = function(){ if(!myGroup()) return go("home"); const c = gCards(), mine = entries.filter(e => e.kind === "research");
+  return gHead("Shared research 📚", "Everything our group has found") + `<div class="body">
+    ${mine.length ? `<div class="card"><h2>📤 Share my research notes</h2><p class="lbl">Choose one of your research notes to add for your group.</p><select id="gShare" class="title">${mine.map(e => `<option value="${e.id}">${esc(e.title || (e.content.text || "").slice(0, 50))}</option>`).join("")}</select><button class="btn wide" style="margin-top:8px" onclick="gShareNote()">📤 Share with my group</button></div>` : ""}
+    ${(c[2] || "").replace(/<b>📎 ([^<]*)<\/b>/g, "<b>📎 $1</b>")}</div>`; };
+async function gShareNote(){ const e = entries.find(x => x.id === $("#gShare").value); if(!e) return;
+  await gSave(d => { d.sources = d.sources || []; if(d.sources.some(s => s.noteId === e.id)){ toast("You already shared this one"); return false; } d.sources.push({ title: e.title || "Research note", where: e.content.source || "", learned: e.content.text || "", by: me.first_name, noteId: e.id }); }, "Shared with your group! 👥"); }
+const _gresSrc = NEW_SCREENS.gres;
+NEW_SCREENS.gres = function(){ const h = _gresSrc(); const g = myGroup(); if(typeof h !== "string" || !g) return h; let i = 0;
+  return h.replace(/(<b>📎 [^<]*<\/b>)/g, m => { const s = ((g.data || {}).sources || [])[i++]; return s && s.by ? m + ` <small class="g-by">by ${esc(s.by)}</small>` : m; }); };
+NEW_SCREENS.gagree = function(){ const g = myGroup(); if(!g) return go("home"); const ag = (g.data || {}).agreement || {}, rules = ag.rules || [], agreed = ag.agreed || [], myRole = (ag.roles || {})[me.student_id] || "";
+  return gHead("Agreement & roles 🤝", "How we work together") + `<div class="body">
+    <div class="card"><h2>🎭 Our roles</h2><p class="lbl">Choose your role. Everyone can see the group's roles.</p>
+      <div class="g-chips">${G_ROLES.map(r => `<button class="g-chip ${myRole === r ? "on" : ""}" onclick="gRole(${esc(JSON.stringify(r))})">${r}</button>`).join("")}</div>
+      ${(g.members || []).map(id => `<div class="item g-row"><b>${esc(gName(id))}</b><span>${esc((ag.roles || {})[id] || "No role yet")}</span></div>`).join("")}</div>
+    <div class="card"><h2>📜 Our group agreement</h2>${rules.map((r, i) => `<div class="item g-row"><span>✔️ ${esc(r.text)}</span><button class="x" onclick="gRuleDel(${i})">✕</button></div>`).join("") || `<p class="lbl">Add the promises your group makes.</p>`}
+      <div class="g-chips">${G_RULES.filter(x => !rules.some(r => r.text === x)).map(x => `<button class="g-chip" onclick="gRuleAdd(${esc(JSON.stringify(x))})">＋ ${x}</button>`).join("")}</div>
+      <div class="th-row" style="margin-top:8px"><input class="title" id="gRule" placeholder="Our own promise…"><button class="btn" onclick="gRuleAdd()">Add</button></div></div>
+    <div class="card center"><h2 style="justify-content:center">✋ Do you agree?</h2><p class="lbl">${agreed.length ? "Agreed: " + agreed.map(id => esc(gName(id))).join(", ") : "Nobody has agreed yet."}</p>
+      ${agreed.includes(me.student_id) ? `<p style="font-weight:800;color:var(--leaf)">You agreed ✅</p>` : `<button class="btn wide leaf" onclick="gAgree()">✋ I agree</button>`}</div></div>`; };
+const gRole = r => gSave(d => { const a = d.agreement = d.agreement || {}; a.roles = a.roles || {}; a.roles[me.student_id] = r; }, "Role saved!");
+const gRuleAdd = t => { t = t || ($("#gRule") ? $("#gRule").value.trim() : ""); if(!t) return toast("Write a promise first!"); gSave(d => { const a = d.agreement = d.agreement || {}; (a.rules = a.rules || []).push({ text: t, by: me.first_name }); a.agreed = []; }, "Added! Everyone needs to agree again."); };
+const gRuleDel = i => { if(confirm("Remove this promise?")) gSave(d => { const a = d.agreement || {}; (a.rules || []).splice(i, 1); a.agreed = []; }); };
+const gAgree = () => gSave(d => { const a = d.agreement = d.agreement || {}; a.agreed = a.agreed || []; if(!a.agreed.includes(me.student_id)) a.agreed.push(me.student_id); }, "Thank you! ✋");
+NEW_SCREENS.gtasks = function(){ const g = myGroup(); if(!g) return go("home"); const T = (g.data || {}).tasks || [];
+  const col = (s, title) => `<div class="g-col"><h3>${title} <small>${T.filter(t => t.status === s).length}</small></h3>${T.map((t, i) => t.status !== s ? "" : `<div class="item g-task ${s}"><p>${esc(t.text)}</p><small>👤 ${esc(t.who || "Everyone")}</small>
+      <div>${s !== "todo" ? `<button class="btn small ghost" onclick="gTask(${i},'${s === "done" ? "doing" : "todo"}')">‹</button>` : ""}${s !== "done" ? `<button class="btn small" onclick="gTask(${i},'${s === "todo" ? "doing" : "done"}')">${s === "todo" ? "Start ›" : "Done ✓"}</button>` : ""}<button class="x" onclick="gTask(${i},null)">✕</button></div></div>`).join("") || `<p class="g-empty">Nothing here</p>`}</div>`;
+  return gHead("Who's doing what ✅", "Our task board") + `<div class="body">
+    <div class="card"><h2>＋ New task</h2><input class="title" id="gtT" placeholder="Find 3 facts about ocean plastic"><select id="gtW" class="title" style="margin-top:6px"><option value="">Everyone</option>${(g.members || []).map(id => `<option ${id === me.student_id ? "selected" : ""}>${esc(gName(id))}</option>`).join("")}</select><button class="btn wide" style="margin-top:8px" onclick="gTaskAdd()">＋ Add task</button></div>
+    <div class="g-board">${col("todo", "⬜ To do")}${col("doing", "⏳ Doing")}${col("done", "✅ Done")}</div></div>`; };
+function gTaskAdd(){ const t = $("#gtT").value.trim(); if(!t) return toast("Write the task first!"); const w = $("#gtW").value; gSave(d => { (d.tasks = d.tasks || []).push({ text: t, who: w, status: "todo", by: me.first_name }); }, "Task added! ✅"); }
+const gTask = (i, s) => { if(s === null && !confirm("Remove this task?")) return; gSave(d => { if(s === null) d.tasks.splice(i, 1); else d.tasks[i].status = s; }, s === "done" ? "Well done! 🎉" : ""); };
+NEW_SCREENS.gmeet = function(){ const g = myGroup(); if(!g) return go("home"); const M = (g.data || {}).gmeetings || [];
+  return gHead("Group meetings 🗓️", "What we decided together") + `<div class="body">
+    <div class="card"><h2>✏️ Today's meeting</h2><p class="lbl">Who came?</p><div class="g-chips">${(g.members || []).map(id => `<label class="g-chip"><input type="checkbox" class="gmw" value="${esc(gName(id))}" checked style="width:auto"> ${esc(gName(id))}</label>`).join("")}</div>
+      <p class="lbl" style="margin-top:8px">What did we talk about and decide?</p><div class="mic-row">${micBtn("gmD")}<textarea id="gmD"></textarea></div>
+      <p class="lbl">Next steps</p><textarea id="gmN" style="min-height:56px"></textarea><button class="btn wide leaf" style="margin-top:8px" onclick="gMeetAdd()">💾 Save meeting</button></div>
+    ${M.slice().reverse().map(m => `<div class="card"><p style="font-weight:800;color:var(--muted)">${esc(m.date)} · written by ${esc(m.by || "")}${m.who ? ` · 👥 ${esc(m.who.join(", "))}` : ""}</p><p>${esc(m.decided)}</p>${m.next ? `<p>➡️ ${esc(m.next)}</p>` : ""}</div>`).join("")}</div>`; };
+function gMeetAdd(){ const t = $("#gmD").value.trim(); if(!t) return toast("Write what you decided!"); const who = [...document.querySelectorAll(".gmw")].filter(x => x.checked).map(x => x.value);
+  gSave(d => { (d.gmeetings = d.gmeetings || []).push({ date: new Date().toLocaleDateString("en-GB"), who, decided: t, next: $("#gmN").value.trim(), by: me.first_name }); }, "Meeting saved! 🗓️"); }
+NEW_SCREENS.grefl = function(){ const g = myGroup(); if(!g) return go("home"); const R = (g.data || {}).reflections || [], mine = R.find(r => r.id === me.student_id) || {};
+  return gHead("Group reflection 🌟", "Looking back together") + `<div class="body">
+    <div class="card"><h2>✏️ My thoughts about our group</h2><p class="lbl">👍 What went well in our group?</p><textarea id="grW">${esc(mine.well || "")}</textarea>
+      <p class="lbl">🔄 What would we do differently next time?</p><textarea id="grC">${esc(mine.change || "")}</textarea>
+      <p class="lbl">🏅 What am I proud of our group for?</p><textarea id="grP">${esc(mine.proud || "")}</textarea><button class="btn wide leaf" style="margin-top:8px" onclick="gReflSave()">💾 Save my reflection</button></div>
+    ${R.filter(r => r.id !== me.student_id).map(r => `<div class="card"><h2>💭 ${esc(r.by)}</h2>${r.well ? `<p>👍 ${esc(r.well)}</p>` : ""}${r.change ? `<p>🔄 ${esc(r.change)}</p>` : ""}${r.proud ? `<p>🏅 ${esc(r.proud)}</p>` : ""}</div>`).join("")}</div>`; };
+function gReflSave(){ const w = $("#grW").value.trim(), c = $("#grC").value.trim(), p = $("#grP").value.trim(); if(!w && !c && !p) return toast("Write something first!");
+  gSave(d => { d.reflections = (d.reflections || []).filter(r => r.id !== me.student_id); d.reflections.push({ id: me.student_id, by: me.first_name, well: w, change: c, proud: p }); }, "Reflection saved! 🌟"); }
+const _homeGrp = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeGrp(); if(typeof h !== "string") return h; const g = myGroup && groups.length ? myGroup() : null;
+  let out = h.replace("Our group space", "Our group journal");
+  if(g && out.includes('<h3 class="sect">🌱 Getting started</h3>')) out = out.replace('<div class="body">', `<div class="body"><div class="g-switch"><button class="on">📓 My journal</button><button onclick="go('egroup')">👥 Our group journal</button></div>`);
+  return out; };
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .g-switch{margin-bottom:14px;display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px;box-shadow:0 2px 8px rgba(20,50,92,.08)}.g-switch button{flex:1;border-radius:999px;padding:10px;font-weight:800;font-size:15px;background:none;color:var(--navy);font-family:inherit}.g-switch button.on{background:#e6f0ff}
+  .g-mem{display:flex;flex-wrap:wrap;gap:8px}.g-mem span{background:#eef7f1;border-radius:14px;padding:6px 12px;display:flex;flex-direction:column}.g-mem small{color:var(--muted);font-weight:700}
+  .g-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.g-chip{border:2px solid #c9e6d3;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;color:var(--navy);font-family:inherit;display:inline-flex;gap:6px;align-items:center}.g-chip.on{background:#e7f7ef;border-color:#2f9e6b}
+  .g-row{display:flex;justify-content:space-between;gap:8px;align-items:center}.g-row span{color:var(--muted);font-weight:700}
+  .g-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g-col h3{font-size:16px;color:var(--navy);margin-bottom:6px}.g-col h3 small{color:var(--muted)}
+  .g-task p{font-weight:700}.g-task small{color:var(--muted);font-weight:700}.g-task>div{display:flex;gap:6px;margin-top:6px;align-items:center}.g-task.done{opacity:.75}.g-empty{color:var(--muted);font-weight:700;font-size:14px}
+  .g-by{color:var(--muted);font-weight:700}
+  @media (max-width:640px){.g-board{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
 
 start();
 </script>

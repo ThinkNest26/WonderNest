@@ -625,6 +625,7 @@ const SDG_STORIES = [
     <div class="navg">Resources</div>
     <button class="nav" data-view="wlib" data-lib="1">🏛️ Library</button>
     <button class="nav" data-view="td">🧩 Transdisciplinary learning</button>
+    <button class="nav" data-view="tres">📘 Teacher resources</button>
     <div class="navg">School</div>
     <button class="nav" data-view="school">🏫 My school</button>
     <button class="nav" data-view="reviews">✅ Unit reviews</button>
@@ -805,6 +806,7 @@ function render(){
   else if(view === "poi"){ view = "poiup"; m.innerHTML = poiUploadView(); }
   else if(view === "cycle") m.innerHTML = cycleView();
   else if(view === "td") m.innerHTML = tdView();
+  else if(view === "tres") m.innerHTML = tresView();
   else if(view === "poiup") m.innerHTML = poiUploadView();
   else if(view === "progress") m.innerHTML = progressView();
   else if(view === "week") m.innerHTML = weekView();
@@ -4535,6 +4537,59 @@ function tdView(){
 
 
 /* =====================================================================
+   TEACHER RESOURCES: the WonderNest professional toolkit (pilot edition)
+   ===================================================================== */
+const TRES = [
+  { file: "WonderNest_1_Teacher_Quickstart_Guide.docx", fam: "Start here", col: "#3A7BD5", title: "Teacher Quickstart Guide", pages: 11,
+    line: "The shared language of the toolkit. Read this first.",
+    inside: ["The five layers of the Learning X-Ray", "Read · Choose · Move and the Eight Moves, with words to borrow", "The six Ownership Dials", "A four-week learning cycle and meeting protocol", "Starting self-check and Flight Log"] },
+  { file: "WonderNest_2_Learning_XRay_Toolkit.docx", fam: "See and develop", col: "#A99BC4", title: "The Learning X-Ray Toolkit", pages: 14,
+    line: "Don’t just see the activity. See the learning.",
+    inside: ["Diagnostic Canvas for planning", "Observation Card for peer visits", "Student Work X-Ray and After-Lesson Reflection", "Collaborative Planning Protocol", "Six worked examples (KG2 to Grade 5) and a practice task with a model answer"] },
+  { file: "WonderNest_3_Inquiry_Decision_Deck_Pilot.docx", fam: "Decide", col: "#C9785D", title: "Inquiry Decision Deck · pilot set", pages: 18,
+    line: "Start with what you see. Twelve cards for real classroom moments.",
+    inside: ["A ‘What am I seeing?’ finder across six tabs", "Twelve two-sided cards: use it on the front, learn from it on the back", "Adaptations for Early Years, Grades 1–2 and Grades 3–5", "Five ways to use the deck, including a 30-minute card sort", "Template to write your own card"] },
+  { file: "WonderNest_4_Misconception_Clinic.docx", fam: "See and develop", col: "#9AAE8F", title: "The Misconception Clinic", pages: 16,
+    line: "Diagnose the practice. Transform the learning.",
+    inside: ["Private self-diagnostic", "Ten case files: symptom, diagnosis, prescription, before and after", "Three steps to try this week for each case", "A ready-to-run 60-minute staff workshop", "Template to write a new case file"] },
+];
+function tresView(){
+  const card = r => `<div class="card tres-card" style="border-top:5px solid ${r.col}">
+      <div class="tres-fam" style="color:${r.col}">${esc(r.fam)}</div>
+      <h2>${esc(r.title)}</h2><p class="tres-line">${esc(r.line)}</p>
+      <ul>${r.inside.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+      <div class="tres-foot"><span class="hint">Word document · ${r.pages} pages · editable</span>
+      <a class="btn small" href="resources/${r.file}" download>Download</a></div></div>`;
+  return `<div class="top"><div><div class="crumb">WonderNest › Resources</div><h1>📘 Teacher resources</h1></div></div>
+  <div class="card tres-hero"><div>
+    <div class="label">The WonderNest toolkit · pilot edition</div>
+    <h2>A new way to see learning</h2>
+    <p>Start with students’ thinking, not just the activity. These resources help you look beneath a busy classroom to the concepts, skills, agency and transfer underneath, and decide what to do next.</p>
+    <p class="hint">New to the toolkit? Begin with the <b>Teacher Quickstart Guide</b>, then try one Learning X-Ray tool in your own class this week.</p>
+  </div><img src="resources/xray-iceberg.png" alt="The Learning X-Ray: five layers of learning, from visible activity to evidence and transfer"></div>
+  <div class="tres-grid">${TRES.map(card).join("")}</div>
+  <div class="card tres-how"><div class="label">How to use them</div>
+    <div class="tres-steps"><div><b>1 · Meet it</b><span>Explore one tool together in a team meeting.</span></div><div><b>2 · Try it</b><span>Use it once in your class with one small focus.</span></div><div><b>3 · Bring evidence</b><span>A student quote, a work sample or a tally.</span></div><div><b>4 · Talk it through</b><span>Read · Choose · Move with colleagues.</span></div></div>
+    <img src="resources/read-choose-move.png" alt="Read, Choose, Move: the WonderNest decision routine" style="width:100%;max-width:760px;display:block;margin:16px auto 0;border-radius:12px">
+  </div>
+  <p class="hint" style="margin:4px 4px 24px">These tools are for professional growth, not judgement. WonderNest is an independent resource and is not affiliated with or endorsed by the International Baccalaureate Organization.</p>`;
+}
+(function(){ const st = document.createElement("style"); st.textContent = `
+.tres-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:center}
+.tres-hero h2{font-size:22px;color:var(--navy);margin:2px 0 8px}.tres-hero p{line-height:1.55;margin-bottom:8px}
+.tres-hero img{width:100%;border-radius:12px}
+.tres-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.tres-card{display:flex;flex-direction:column;margin-bottom:0}
+.tres-fam{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px}
+.tres-card h2{font-size:18px;color:var(--navy);margin-bottom:4px}.tres-line{font-style:italic;color:var(--muted);margin-bottom:10px;font-size:14px}
+.tres-card ul{padding-left:18px;margin-bottom:14px;flex:1}.tres-card li{font-size:13.5px;line-height:1.5;margin-bottom:3px}
+.tres-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.tres-foot a{text-decoration:none}
+.tres-how{margin-top:16px}.tres-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tres-steps div{background:var(--bg);border-radius:12px;padding:12px 14px}.tres-steps b{display:block;color:var(--navy);margin-bottom:3px}.tres-steps span{font-size:13px;color:var(--muted)}
+@media(max-width:800px){.tres-hero,.tres-grid{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
+/* =====================================================================
    TEACHERS ONLY: children's pages hidden; Grade 5 PYP Exhibition codes
    ===================================================================== */
 const HIDDEN_VIEWS = ["classes","inquiry","atl","progress","attention"];
@@ -5118,6 +5173,125 @@ const _cycleCore = cycleView;
 cycleView = function(){ const h = _cycleCore(); if(!coreSubs().length || !coreMissing()) return h;
   return h.replace('<div class="whl" id="whl">', `<div class="card uw-fill"><span>📚 Some weeks have no plan yet for <b>${coreSubs().map(esc).join(", ")}</b>.</span><button class="btn small" onclick="fillCoreAll()">Fill them for every week</button></div><div class="whl" id="whl">`); };
 (function(){ const st = document.createElement("style"); st.textContent = `.uw-miss{color:#98a2b3;font-style:italic}.uw-miss b{font-style:normal;opacity:.7}.uw-fill{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7dc;border-color:#f5d27a}`; document.head.appendChild(st); })();
+
+
+/* =====================================================================
+   SMART GROUPS for the PYP Exhibition + group journal (teacher view)
+   ===================================================================== */
+const GRP_STRENGTHS = [["researcher","🔎 Researcher"],["writer","✍️ Writer"],["artist","🎨 Artist"],["speaker","🎤 Speaker"],["organiser","📋 Organiser"],["tech","💻 Tech"]];
+let grpDraft = null, grpSel = null;
+function grpSet(){ const d = exS.exh.data = exS.exh.data || {}; const g = d.grouping = d.grouping || {}; g.min = g.min || 3; g.max = g.max || 5; g.strengths = g.strengths || {}; g.apart = g.apart || []; g.together = g.together || []; return g; }
+function grpChoices(id){ const p = latestEntry(id, "passion"); return p ? (p.content.issues || []).map(i => Number(i.sdg)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3) : []; }
+const grpKidName = id => { const k = exS.kids.find(x => x.id === id); return k ? `${k.picture || ""} ${k.first_name}` : "?"; };
+const grpTopicName = t => t ? `SDG ${t}: ${(SDGS[t - 1] || [])[1] || ""}` : "Mixed issues";
+function grpScore(G, groups){
+  let s = 0;
+  groups.forEach(g => {
+    g.m.forEach(id => { const c = grpChoices(id), i = c.indexOf(g.t); s += i === 0 ? 6 : i === 1 ? 4 : i === 2 ? 2 : (!c.length ? 1 : -2); });
+    const st = g.m.map(id => G.strengths[id]).filter(Boolean); s += new Set(st).size * 2 - (st.length - new Set(st).size);
+    if(g.m.length < G.min) s -= 30 * (G.min - g.m.length); if(g.m.length > G.max) s -= 30 * (g.m.length - G.max);
+  });
+  const where = {}; groups.forEach((g, gi) => g.m.forEach(id => where[id] = gi));
+  G.apart.forEach(([a, b]) => { if(where[a] !== undefined && where[a] === where[b]) s -= 60; });
+  G.together.forEach(([a, b]) => { if(where[a] !== undefined && where[b] !== undefined && where[a] !== where[b]) s -= 60; });
+  return s;
+}
+function grpSolve(G, ids){
+  const N = ids.length, avg = (G.min + G.max) / 2; let k = Math.max(1, Math.round(N / avg));
+  while(k * G.max < N) k++; while(k > 1 && k * G.min > N) k--;
+  const dem = {}; ids.forEach(id => grpChoices(id).forEach((t, i) => dem[t] = (dem[t] || 0) + (3 - i)));
+  const topics = [], d2 = Object.assign({}, dem);
+  for(let i = 0; i < k; i++){ const best = Object.keys(d2).sort((a, b) => d2[b] - d2[a])[0]; if(best && d2[best] > 0){ topics.push(Number(best)); d2[best] -= avg * 3; } else topics.push(0); }
+  let bestGroups = null, bestScore = -Infinity;
+  for(let run = 0; run < 6; run++){
+    const groups = topics.map(t => ({ t, m: [] }));
+    [...ids].sort(() => Math.random() - .5).forEach(id => { const c = grpChoices(id); let gi = -1;
+      for(const t of c){ gi = groups.findIndex(g => g.t === t && g.m.length < G.max); if(gi >= 0) break; }
+      if(gi < 0) gi = groups.reduce((b, g, i) => g.m.length < groups[b].m.length ? i : b, 0); groups[gi].m.push(id); });
+    let cur = grpScore(G, groups);
+    for(let it = 0; it < 4000; it++){
+      const a = Math.floor(Math.random() * groups.length), b = Math.floor(Math.random() * groups.length), r = Math.random();
+      if(r < .12){ const ga = groups[a], opts = [...new Set(ga.m.flatMap(grpChoices))]; if(!opts.length) continue; const old = ga.t; ga.t = opts[Math.floor(Math.random() * opts.length)]; const sc = grpScore(G, groups); if(sc >= cur) cur = sc; else ga.t = old; continue; }
+      if(a === b || !groups[a].m.length) continue;
+      const i = Math.floor(Math.random() * groups[a].m.length);
+      if(r < .55){ const id = groups[a].m.splice(i, 1)[0]; groups[b].m.push(id); const sc = grpScore(G, groups); if(sc >= cur) cur = sc; else { groups[b].m.pop(); groups[a].m.splice(i, 0, id); } }
+      else { if(!groups[b].m.length) continue; const j = Math.floor(Math.random() * groups[b].m.length); [groups[a].m[i], groups[b].m[j]] = [groups[b].m[j], groups[a].m[i]]; const sc = grpScore(G, groups); if(sc >= cur) cur = sc; else [groups[a].m[i], groups[b].m[j]] = [groups[b].m[j], groups[a].m[i]]; }
+    }
+    if(cur > bestScore){ bestScore = cur; bestGroups = groups.map(g => ({ t: g.t, m: [...g.m] })); }
+  }
+  return bestGroups.filter(g => g.m.length);
+}
+function grpFree(){ const inG = new Set(exS.groups.flatMap(g => g.members || [])); return exS.kids.filter(k => !inG.has(k.id)).map(k => k.id); }
+function grpSuggest(){ const G = grpSet(), ids = grpFree(); if(ids.length < 2) return toast("Add at least 2 children who aren't in a group yet");
+  if(G.min > G.max) return toast("The smallest group size is bigger than the largest"); grpDraft = grpSolve(G, ids); grpSel = null; render(); }
+function grpMove(id, gi){ if(!grpDraft) return; grpDraft.forEach(g => g.m = g.m.filter(x => x !== id)); if(gi === "new") grpDraft.push({ t: 0, m: [id] }); else grpDraft[gi].m.push(id); grpDraft = grpDraft.filter(g => g.m.length); grpSel = null; render(); }
+function grpTap(id){ grpSel = grpSel === id ? null : id; render(); }
+function grpDrop(ev, gi){ ev.preventDefault(); const id = ev.dataTransfer.getData("text/plain") || grpSel; if(id) grpMove(id, gi); }
+async function grpConfirm(){
+  if(!grpDraft || !grpDraft.length) return; if(!confirm(`Create ${grpDraft.length} groups? Each group gets its own group journal.`)) return;
+  const used = {}; loading(true, "Making groups…");
+  try{ for(const g of grpDraft){ let name = grpTopicName(g.t); used[name] = (used[name] || 0) + 1; if(used[name] > 1) name += " (" + used[name] + ")";
+      const { error: e } = await db.from("exh_groups").insert({ class_id: exS.cls.id, name, members: g.m, data: { issue: "", sdgs: g.t ? [g.t] : [], lines: ["","",""], concepts: [], questions: [], sources: [], action: { type: "", plan: "", steps: [] }, booth: {}, meetings: [] } });
+      if(e) throw e; }
+    grpDraft = null; toast("Groups created ✓"); }
+  catch(e){ error = tcErr(e); } finally{ loading(false); await exOpen(exS.cls.id); }
+}
+function grpPair(kind){ const a = $("#gp_" + kind + "a").value, b = $("#gp_" + kind + "b").value; if(!a || !b || a === b) return toast("Choose two different children");
+  const G = grpSet(); G[kind].push([a, b]); exSaveExh(); render(); }
+function grpUnpair(kind, i){ grpSet()[kind].splice(i, 1); exSaveExh(); render(); }
+function grpSize(){ const G = grpSet(); G.min = Math.max(2, Number($("#gp_min").value) || 3); G.max = Math.max(G.min, Number($("#gp_max").value) || 5); exSaveExh(); render(); }
+function grpStrength(id, v){ const G = grpSet(); if(v) G.strengths[id] = v; else delete G.strengths[id]; exSaveExh(); if(grpDraft) render(); }
+function grpSmartCard(){
+  const G = grpSet(), free = grpFree(), kidOpt = sel => `<option value="">Choose…</option>${exS.kids.map(k => `<option value="${k.id}">${esc(k.picture || "")} ${esc(k.first_name)}</option>`).join("")}`;
+  const pairs = kind => G[kind].map(([a, b], i) => `<span class="tag" style="margin:4px 4px 0 0;display:inline-flex;gap:6px">${esc(grpKidName(a))} ＋ ${esc(grpKidName(b))} <button class="link" style="color:var(--coral)" onclick="grpUnpair('${kind}',${i})">✕</button></span>`).join("");
+  const medal = (id, t) => { const i = grpChoices(id).indexOf(t); return i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : grpChoices(id).length ? "·" : "?"; };
+  let draftHTML = "";
+  if(grpDraft){
+    const all = grpDraft.flatMap(g => g.m.map(id => grpChoices(id).indexOf(g.t))), c1 = all.filter(i => i === 0).length, c2 = all.filter(i => i === 1).length, c3 = all.filter(i => i === 2).length, none = all.length - c1 - c2 - c3;
+    draftHTML = `<div class="grp-sum">🥇 ${c1} got their 1st choice · 🥈 ${c2} their 2nd · 🥉 ${c3} their 3rd${none ? ` · ${none} without a matching choice` : ""}</div>
+      <p class="hint" style="margin:6px 0">Drag a name to another group, or tap a name and then tap the group.</p>
+      <div class="grp-grid">${grpDraft.map((g, gi) => { const st = g.m.map(id => G.strengths[id]).filter(Boolean), bad = g.m.length < G.min || g.m.length > G.max;
+        return `<div class="grp-card ${grpSel ? "tgt" : ""}" ondragover="event.preventDefault()" ondrop="grpDrop(event,${gi})" onclick="if(grpSel&&event.target===this)grpMove(grpSel,${gi})">
+          <b>${esc(grpTopicName(g.t))}</b><small class="${bad ? "bad" : ""}">${g.m.length} children${st.length ? " · " + [...new Set(st)].length + " strengths" : ""}</small>
+          ${g.m.map(id => `<button class="grp-kid ${grpSel === id ? "on" : ""}" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${id}')" onclick="event.stopPropagation();grpSel&&grpSel!=='${id}'?grpMove(grpSel,${gi}):grpTap('${id}')">${medal(id, g.t)} ${esc(grpKidName(id))}${G.strengths[id] ? ` <i>${(GRP_STRENGTHS.find(s => s[0] === G.strengths[id]) || ["", ""])[1].split(" ")[0]}</i>` : ""}</button>`).join("")}</div>`; }).join("")}
+        <div class="grp-card new ${grpSel ? "tgt" : ""}" ondragover="event.preventDefault()" ondrop="grpDrop(event,'new')" onclick="if(grpSel)grpMove(grpSel,'new')">＋ New group<br><small>Drop a name here</small></div></div>
+      <div class="actions"><button class="link" onclick="grpDraft=null;render()">Cancel</button><button class="btn ghost" onclick="grpSuggest()">🔀 Try again</button><button class="btn" onclick="grpConfirm()">✅ Confirm groups</button></div>`;
+  }
+  return `<div class="card grp"><div class="label">🧠 Smart groups</div>
+    <p class="hint" style="margin-bottom:10px">Children choose their top 3 issues in <b>My passions & issue</b> (1st, 2nd and 3rd choice). WonderNest makes groups so everyone gets one of their choices, with a mix of strengths and your rules. ${free.length ? `<b>${free.length}</b> children are not in a group yet.` : "All children are in a group. Delete a group to regroup its children."}</p>
+    <div class="grp-rules">
+      <div><label>Group size</label><div style="display:flex;gap:6px;align-items:center"><input id="gp_min" type="number" min="2" max="8" value="${G.min}" style="width:64px" onchange="grpSize()"> to <input id="gp_max" type="number" min="2" max="10" value="${G.max}" style="width:64px" onchange="grpSize()"> children</div></div>
+      <div><label>🚫 Keep apart</label><div style="display:flex;gap:6px"><select id="gp_aparta">${kidOpt()}</select><select id="gp_apartb">${kidOpt()}</select><button class="btn small ghost" onclick="grpPair('apart')">Add</button></div>${pairs("apart")}</div>
+      <div><label>🤝 Keep together</label><div style="display:flex;gap:6px"><select id="gp_togethera">${kidOpt()}</select><select id="gp_togetherb">${kidOpt()}</select><button class="btn small ghost" onclick="grpPair('together')">Add</button></div>${pairs("together")}</div>
+    </div>
+    <details class="grp-str" ${Object.keys(G.strengths).length ? "" : "open"}><summary>💪 Strengths (${Object.keys(G.strengths).length} of ${exS.kids.length} tagged)</summary>
+      <div class="grp-strs">${exS.kids.map(k => `<label>${esc(k.picture || "")} ${esc(k.first_name)}<select onchange="grpStrength('${k.id}',this.value)"><option value="">—</option>${GRP_STRENGTHS.map(([v, l]) => `<option value="${v}" ${G.strengths[k.id] === v ? "selected" : ""}>${l}</option>`).join("")}</select><small>${grpChoices(k.id).map((t, i) => ["🥇","🥈","🥉"][i] + t).join(" ") || "no choices yet"}</small></label>`).join("")}</div></details>
+    ${grpDraft ? "" : `<button class="btn" style="margin-top:10px" onclick="grpSuggest()">🧠 Suggest groups</button>`}
+    ${draftHTML}</div>`;
+}
+const _exGroupsGrp = exGroups;
+exGroups = function(){ return grpSmartCard() + _exGroupsGrp(); };
+const _exGroupViewGrp = exGroupView;
+exGroupView = function(){
+  const h = _exGroupViewGrp(); const g = exS.groups.find(x => x.id === exS.group); if(!g || !h) return h; const d = g.data || {}, ag = d.agreement || {}, T = d.tasks || [];
+  const by = x => x && x.by ? ` <span class="hint">· ${esc(x.by)}</span>` : "";
+  return h + `<div class="card"><div class="label">👥 Group journal</div><div class="grid2">
+    <div><h4>🤝 Agreement and roles</h4>${Object.keys(ag.roles || {}).length ? Object.entries(ag.roles).map(([id, r]) => `<p><b>${esc(grpKidName(id))}</b>: ${esc(r)}</p>`).join("") : `<p class="hint">No roles yet.</p>`}
+      ${(ag.rules || []).map(r => `<p>✔️ ${esc(r.text || r)}${by(r)}</p>`).join("")}<p class="hint">Agreed: ${(ag.agreed || []).map(grpKidName).map(esc).join(", ") || "nobody yet"}</p></div>
+    <div><h4>✅ Who's doing what</h4>${["todo","doing","done"].map(s => `<p class="hint" style="margin-top:4px">${{ todo: "To do", doing: "Doing", done: "Done" }[s]} (${T.filter(t => t.status === s).length})</p>${T.filter(t => t.status === s).map(t => `<p>${s === "done" ? "✅" : s === "doing" ? "⏳" : "⬜"} ${esc(t.text)}${t.who ? ` · <b>${esc(t.who)}</b>` : ""}</p>`).join("")}`).join("")}</div>
+    <div><h4>🗓️ Group meetings</h4>${(d.gmeetings || []).map(m => `<div class="hist"><b>${esc(m.date || "")}</b>${by(m)}<br>${esc(m.decided || "")}${m.next ? `<br>➡️ ${esc(m.next)}` : ""}</div>`).join("") || `<p class="hint">No meetings yet.</p>`}</div>
+    <div><h4>🌟 Group reflection</h4>${(d.reflections || []).map(r => `<div class="hist"><b>${esc(r.by || "")}</b><br>👍 ${esc(r.well || "")}${r.change ? `<br>🔄 ${esc(r.change)}` : ""}${r.proud ? `<br>🏅 ${esc(r.proud)}` : ""}</div>`).join("") || `<p class="hint">No reflections yet.</p>`}</div>
+  </div></div>`;
+};
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .grp-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.grp-rules label{display:block;font-weight:800;margin-bottom:4px}.grp-rules select{min-width:0;flex:1}
+  .grp-str{margin-top:12px}.grp-str summary{cursor:pointer;font-weight:800}.grp-strs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}
+  .grp-strs label{background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:700;display:flex;flex-direction:column;gap:4px}.grp-strs small{color:var(--muted);font-weight:600}
+  .grp-sum{margin-top:12px;background:#fff7dc;border-radius:10px;padding:8px 12px;font-weight:700}
+  .grp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .grp-card{background:#f5f9ff;border:2px solid #dbe6f7;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:120px}.grp-card b{color:var(--navy)}.grp-card small{color:var(--muted);font-weight:700}.grp-card small.bad{color:var(--coral)}
+  .grp-card.tgt{border-style:dashed;border-color:#f5b921;cursor:pointer}.grp-card.new{align-items:center;justify-content:center;color:var(--muted);font-weight:800;text-align:center}
+  .grp-kid{text-align:left;background:#fff;border:1.5px solid #dbe6f7;border-radius:10px;padding:6px 8px;font-weight:700;cursor:grab;font-family:inherit}.grp-kid.on{background:#fff1c2;border-color:#f5b921}.grp-kid i{font-style:normal}`; document.head.appendChild(st); })();
 
 /* ---------- hide everything that needs children's own logins ---------- */
 sumVoicesCard = () => "";
