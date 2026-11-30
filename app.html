@@ -2896,7 +2896,7 @@ function exView(){
   const tabs = [["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body = "";
   if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + `<div class="tabs" style="max-width:none">${tabs.map(([k,l])=>`<button class="${exS.tab===k&&!exS.group&&!exS.kid?"on":""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body;
 }
 function exTimeline(){
@@ -4537,6 +4537,86 @@ function tdView(){
 
 
 /* =====================================================================
+   EXHIBITION OVERVIEW: coordinator dashboard (where every group is, who needs help)
+   ===================================================================== */
+const EXO_CHECKS = [
+  // [label, due at milestone index (0-based, default timeline), test(group, data, memberEntries)]
+  ["Issue", 2, (g, d) => !!(d.issue || "").trim()],
+  ["Central idea", 3, (g, d) => !!(d.centralIdea || "").trim()],
+  ["Lines of inquiry", 3, (g, d) => (d.lines || []).filter(x => (x || "").trim()).length >= 2],
+  ["Mentor", 4, (g) => !!(g.mentor || "").trim()],
+  ["Research", 4, (g, d, en) => (d.sources || []).length > 0 || (d.questions || []).length > 0 || en.some(e => e.kind === "research")],
+  ["Mentor meeting", 4, (g, d, en) => (d.meetings || []).length > 0 || en.some(e => e.kind === "exh_mentor")],
+  ["Action plan", 5, (g, d) => !!(((d.action || {}).plan || "").trim() || ((d.action || {}).type || "").trim() || ((d.action || {}).steps || []).length)],
+  ["Exhibition booth", 6, (g, d) => !!g.booth_open || Object.keys(d.booth || {}).length > 0],
+];
+const exoDays = iso => { if(!iso) return null; const t = new Date(iso + "T00:00:00"), n = new Date(); n.setHours(0,0,0,0); return Math.round((t - n) / 864e5); };
+const exoFmt = iso => { try { return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }); } catch(e){ return iso; } };
+function exoStage(){ const t = exS.exh.data.timeline || []; const k = t.findIndex(m => !m.done); return k < 0 ? t.length : k; }
+function exoGroupStatus(g, stage){
+  const d = g.data || {}, en = exS.entries.filter(e => (g.members || []).includes(e.student_id));
+  const items = EXO_CHECKS.map(([label, due, test]) => { const ok = !!test(g, d, en); return { label, due, ok, state: ok ? "ok" : due < stage ? "late" : due === stage ? "now" : "later" }; });
+  const late = items.filter(i => i.state === "late").length, now = items.filter(i => i.state === "now").length;
+  return { items, late, now, level: late ? "red" : now ? "amber" : "green" };
+}
+function exoLastWork(kid){ const e = exS.entries.filter(x => x.student_id === kid && ["journal","research","exh_mentor","passion","exh_self","exh_reflect"].includes(x.kind)); return e.length ? e.map(x => x.created_at).sort().pop() : null; }
+function exOverview(){
+  const t = exS.exh.data.timeline || [], stage = exoStage(), cur = t[stage], next = t.slice(stage).find(m => m.date);
+  const dayM = t.find(m => /exhibition day/i.test(m.title || "")) || null, dayN = dayM ? exoDays(dayM.date) : null;
+  const inGroup = new Set(exS.groups.flatMap(g => g.members || [])), noGroup = exS.kids.filter(k => !inGroup.has(k.id));
+  const st = exS.groups.map(g => ({ g, s: exoGroupStatus(g, stage) }));
+  const red = st.filter(x => x.s.level === "red"), amber = st.filter(x => x.s.level === "amber");
+  const quiet = exS.kids.filter(k => { if(stage < 1) return false; const l = exoLastWork(k.id); return !l || (Date.now() - new Date(l)) / 864e5 > 7; });
+  const noMentor = exS.groups.filter(g => !(g.mentor || "").trim());
+  const tile = (n, l, c) => `<div class="exo-tile ${c || ""}"><b>${n}</b><span>${l}</span></div>`;
+  const att = [];
+  red.forEach(({ g, s }) => att.push(`<li class="r"><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button> is behind: ${s.items.filter(i => i.state === "late").map(i => esc(i.label.toLowerCase())).join(", ")} still missing.</li>`));
+  if(noGroup.length && stage >= 2) att.push(`<li class="r">${noGroup.length} student${noGroup.length > 1 ? "s are" : " is"} not in a group yet: ${noGroup.map(k => esc(k.first_name)).join(", ")}.</li>`);
+  if(noMentor.length && stage >= 3) att.push(`<li class="a">${noMentor.length} group${noMentor.length > 1 ? "s have" : " has"} no mentor: ${noMentor.map(g => esc(g.name)).join(", ")}.</li>`);
+  if(quiet.length) att.push(`<li class="a">${quiet.length} student${quiet.length > 1 ? "s have" : " has"} not added to their journal in the last 7 days: ${quiet.map(k => esc(k.first_name)).join(", ")}.</li>`);
+  amber.forEach(({ g, s }) => att.push(`<li class="a"><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button> should be working on: ${s.items.filter(i => i.state === "now").map(i => esc(i.label.toLowerCase())).join(", ")}.</li>`));
+  const cell = i => `<td class="exo-c ${i.state}" title="${esc(i.label)}: ${i.ok ? "done" : i.state === "late" ? "overdue" : i.state === "now" ? "due now" : "later"}">${i.ok ? "✓" : i.state === "late" ? "!" : i.state === "now" ? "•" : ""}</td>`;
+  return `<div class="exo-top">
+    <div class="card exo-stage"><div class="label">Where we are</div>
+      <h2>${cur ? `Stage ${stage + 1} of ${t.length}: ${esc(cur.title)}` : "All milestones complete"}</h2>
+      <p class="hint">${next ? `Next date: <b>${esc(next.title)}</b> on ${exoFmt(next.date)}${exoDays(next.date) !== null ? ` (${exoDays(next.date) >= 0 ? exoDays(next.date) + " days to go" : Math.abs(exoDays(next.date)) + " days ago"})` : ""}` : `Add dates in the <button class="link" onclick="exS.tab='timeline';render()">Timeline</button> tab to see what is coming up.`}</p>
+      <div class="exo-steps">${t.map((m, i) => `<span class="${m.done ? "d" : i === stage ? "n" : ""}" title="${esc(m.title)}"></span>`).join("")}</div>
+    </div>
+    <div class="exo-tiles">${tile(dayN === null ? "–" : dayN >= 0 ? dayN : "Done", dayN === null ? "Set the exhibition day date" : dayN >= 0 ? "days to exhibition day" : "exhibition day has passed")}${tile(exS.groups.length, "groups")}${tile(green(st), "on track", "g")}${tile(amber.length, "need a nudge", "a")}${tile(red.length, "behind", "r")}</div>
+  </div>
+  <div class="card"><div class="label">Needs attention</div>${att.length ? `<ul class="exo-att">${att.join("")}</ul>` : `<p class="hint">Nothing needs attention right now. Every group is where it should be for this stage.</p>`}</div>
+  <div class="card"><div class="label">Every group at a glance</div>
+    ${exS.groups.length ? `<div class="exo-wrap"><table class="exo-t"><thead><tr><th>Group</th><th>Status</th>${EXO_CHECKS.map(c => `<th>${esc(c[0])}</th>`).join("")}<th>Journals this week</th></tr></thead><tbody>
+    ${st.map(({ g, s }) => { const mem = g.members || [], wk = mem.filter(id => { const l = exoLastWork(id); return l && (Date.now() - new Date(l)) / 864e5 <= 7; }).length;
+      return `<tr><td><button class="link" onclick="exS.group='${g.id}';render()">${esc(g.name)}</button><small>${mem.map(kidName).map(esc).join(", ") || "No students yet"}</small></td><td><span class="exo-dot ${s.level}">${s.level === "green" ? "On track" : s.level === "amber" ? "Nudge" : "Behind"}</span></td>${s.items.map(cell).join("")}<td class="exo-j">${wk}/${mem.length}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="hint" style="margin-top:10px"><b>Key:</b> ✓ done · <span class="exo-k now">•</span> due at this stage · <span class="exo-k late">!</span> overdue for an earlier stage · blank: not due yet. Stages follow the order of your Timeline; tick milestones there as the class moves on.</p>`
+    : `<p class="hint">No groups yet. Form groups in the <button class="link" onclick="exS.tab='groups';render()">Passions & groups</button> tab.</p>`}
+  </div>`;
+}
+function green(st){ return st.filter(x => x.s.level === "green").length; }
+(function(){ const st = document.createElement("style"); st.textContent = `
+.exo-top{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px}.exo-top .card{margin-bottom:0}
+.exo-stage h2{font-size:19px;color:var(--navy);margin:2px 0 6px}
+.exo-steps{display:flex;gap:5px;margin-top:12px}.exo-steps span{flex:1;height:8px;border-radius:5px;background:var(--line)}.exo-steps span.d{background:var(--leaf)}.exo-steps span.n{background:var(--sun)}
+.exo-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.exo-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:center}
+.exo-tile:first-child{grid-column:span 4;flex-direction:row;align-items:baseline;gap:10px}
+.exo-tile b{font-size:24px;color:var(--navy)}.exo-tile span{font-size:12.5px;color:var(--muted)}
+.exo-tile.g b{color:#2f8a5c}.exo-tile.a b{color:#b7791f}.exo-tile.r b{color:#c0392b}
+.exo-att{list-style:none;display:flex;flex-direction:column;gap:7px}.exo-att li{padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45}
+.exo-att li.r{background:#fdecea;border-left:4px solid #c0392b}.exo-att li.a{background:#fff6e0;border-left:4px solid #e0a526}
+.exo-wrap{overflow-x:auto}.exo-t{width:100%;border-collapse:collapse;font-size:13px}
+.exo-t th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:800;padding:8px 6px;border-bottom:2px solid var(--line);white-space:nowrap}
+.exo-t td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.exo-t td small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.exo-c{text-align:center;font-weight:800;width:72px}.exo-c.ok{color:#2f8a5c;background:#eef8f2}.exo-c.now{color:#b7791f;background:#fff6e0}.exo-c.late{color:#c0392b;background:#fdecea}
+.exo-j{text-align:center;font-weight:700}
+.exo-dot{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.exo-dot.green{background:#e3f5ea;color:#2f8a5c}.exo-dot.amber{background:#fff1cf;color:#a86b00}.exo-dot.red{background:#fde0dc;color:#b0322a}
+.exo-k{font-weight:800;padding:0 5px;border-radius:4px}.exo-k.now{background:#fff6e0;color:#b7791f}.exo-k.late{background:#fdecea;color:#c0392b}
+@media(max-width:900px){.exo-top{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
+/* =====================================================================
    TEACHER RESOURCES: the WonderNest professional toolkit (pilot edition)
    ===================================================================== */
 const TRES = [
@@ -4675,13 +4755,13 @@ exView = function(){
   const pick = exS.classes.length > 1 ? `<div class="chips" style="margin-bottom:12px">${exS.classes.map(c => `<button class="chip ${exS.cls && exS.cls.id === c.id ? "on" : ""}" onclick="exOpen('${c.id}')">${esc(c.name)}</button>`).join("")}</div>` : "";
   const more = `<details class="exmore"><summary>${admin ? "＋ Another exhibition class" : "🔑 Join another exhibition class"}</summary>${admin ? create : join}</details>`;
   if(!exS.cls) return top + pick + intro + more;
-  const tabs = [["kids","👧 Students & codes"],["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
+  const tabs = [["kids","👧 Students & codes"],["overview","📊 Overview"],["timeline","🗓️ Timeline"],["groups","💡 Passions & groups"],["mentors","🧑‍🏫 Mentors"],["journals","📓 Journals"],["day","🏛️ Exhibition day"],["assess","✅ Assessment"]];
   let body;
   if(exS.loading) body = `<div class="card">Loading…</div>`;
   else if(exS.tab === "kids" && !exS.group && !exS.kid) body = exKids();
   else if(!exS.exh) body = `<div class="card empty">🏆<br><br><b>Start the exhibition first</b><p class="hint" style="margin:8px auto 0;max-width:520px">Click 🏆 Start the exhibition at the top of this page. Then the timeline, groups, mentors, journals and assessment will appear here.</p></div>`;
   else if(exS.group) body = exGroupView(); else if(exS.kid) body = exKidView();
-  else body = ({ timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
+  else body = ({ overview: exOverview, timeline: exTimeline, groups: exGroups, mentors: exMentors, journals: exJournals, day: exDay, assess: exAssess })[exS.tab]();
   return top + pick + exVisBar() + `<div class="tabs" style="max-width:none">${tabs.map(([k, l]) => `<button class="${exS.tab === k && !exS.group && !exS.kid ? "on" : ""}" onclick="exS.tab='${k}';exS.group=null;exS.kid=null;render()">${l}</button>`).join("")}</div>` + body + (exS.tab === "kids" ? more : "");
 };
 function exVisBar(){
