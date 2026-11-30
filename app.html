@@ -12,6 +12,7 @@
 <script src="wonder-library.js"></script>
 <script src="objectives.js"></script>
 <script src="issues.js"></script>
+<script src="toolkit.js"></script>
 <style>
   :root{
     --navy:#14325c; --blue:#2f6fd6; --sky:#e8f1ff; --sun:#ffc83d; --coral:#ff7a59;
@@ -807,6 +808,7 @@ function render(){
   else if(view === "poi"){ view = "poiup"; m.innerHTML = poiUploadView(); }
   else if(view === "cycle") m.innerHTML = cycleView();
   else if(view === "td") m.innerHTML = tdView();
+  else if(view === "toolkit") m.innerHTML = xtkView();
   else if(view === "tres") m.innerHTML = tresView();
   else if(view === "poiup") m.innerHTML = poiUploadView();
   else if(view === "progress") m.innerHTML = progressView();
@@ -5459,6 +5461,28 @@ storiesView = function(){
   .is-card b{color:var(--navy);font-size:16px}.is-em{font-size:30px}.is-sum{color:var(--muted);font-size:13px;line-height:1.4}
   .is-sdgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.is-sdgs button{border:1.5px solid #dbe6f7;background:#fff;border-radius:10px;padding:4px 8px;font-weight:700;font-family:inherit}.is-sdgs button.on{border-color:var(--navy);background:#eef4ff}
   .is-doc h2{color:var(--blue,#2f6fd6);font-size:17px;margin:14px 0 4px}.is-doc p,.is-doc li{line-height:1.6}.is-doc ul{padding-inline-start:20px}`; document.head.appendChild(st); })();
+
+/* =====================================================================
+   LIBRARY → EXHIBITION TOOLKIT (research, interviews, UAE links, action, presenting, glossary)
+   ===================================================================== */
+const xtkS = { sec: "research", lang: "en", issue: "plastic" };
+if(!LIB_TABS.some(t => t[0] === "toolkit")) LIB_TABS.splice(Math.max(0, LIB_TABS.findIndex(t => t[0] === "stories") + 1), 0, ["toolkit", "🧰 Exhibition toolkit"]);
+function xtkIssue(id){ xtkS.issue = id; render(); }
+function xtkTitle(){ const s = TOOLKIT.sections.find(x => x[0] === xtkS.sec); return s ? (xtkS.lang === "ar" ? s[3] : s[2]) : ""; }
+function xtkDocHTML(){ const ar = xtkS.lang === "ar"; return `<div ${ar ? 'dir="rtl" style="text-align:right"' : ""}><h1>🧰 ${esc(xtkTitle())}</h1>${TOOLKIT.html(xtkS.sec, xtkS.lang, { issue: xtkS.issue }).replace(/<div class="tk-chips">[\s\S]*?<\/div>/, "")}</div>`; }
+function xtkPrint(){ printWin("WonderNest - " + xtkTitle(), xtkDocHTML(), TOOLKIT.css + ".tk-block{break-inside:avoid}"); }
+function xtkWord(){ wordDownload("WonderNest - " + xtkTitle(), xtkDocHTML()); }
+function xtkView(){
+  const ar = xtkS.lang === "ar";
+  return `<div class="top"><div><div class="crumb">WonderNest</div><h1>🧰 Exhibition toolkit</h1></div></div>
+    <div class="card"><p class="hint" style="margin-bottom:10px">Everything Grade 5 needs to research, take action and present, in English and Arabic. Students see the same toolkit in their exhibition journal, where the interview sheet, survey maker and letters save to their research notes.</p>
+      <div class="tk-secs">${TOOLKIT.sections.map(([k, ic, en, a, sen, sa], i) => `<button class="tk-sec ${i < 3 ? "g" : "a"} ${xtkS.sec === k ? "on" : ""}" onclick="xtkS.sec='${k}';render()"><span>${ic}</span><b>${ar ? a : en}</b><small>${ar ? sa : sen}</small></button>`).join("")}</div></div>
+    <div class="card tk-wrap" ${ar ? 'dir="rtl"' : ""}><div class="actions" style="margin-top:0;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${esc(xtkTitle())}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="tabs" style="margin:0"><button class="${!ar ? "on" : ""}" onclick="xtkS.lang='en';render()">English</button><button class="${ar ? "on" : ""}" onclick="xtkS.lang='ar';render()">العربية</button></div>
+      <button class="btn small ghost" onclick="xtkPrint()">🖨️ Print</button><button class="btn small ghost" onclick="xtkWord()">📄 Word</button></div></div>
+      ${TOOLKIT.html(xtkS.sec, xtkS.lang, { issue: xtkS.issue, onIssue: "xtkIssue" })}</div>`;
+}
+(function(){ const st = document.createElement("style"); st.textContent = TOOLKIT.css; document.head.appendChild(st); })();
 
 /* ---------- hide everything that needs children's own logins ---------- */
 sumVoicesCard = () => "";

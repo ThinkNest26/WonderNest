@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <script src="wonder-library.js"></script>
 <script src="issues.js"></script>
+<script src="toolkit.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1853,7 +1854,7 @@ draw = function(){ _drawEx(); const b = document.querySelector(".head .back"); i
    ===================================================================== */
 let thQ = "", thLang = "en", thRes = null, thBusy = false, thPick = null, thFrom = "home";
 const TH_LEVELS = [["🌱", "Everyday", "كلمات يومية"], ["🌿", "Stronger", "كلمات أقوى"], ["🌳", "Ambitious", "كلمات طموحة"]];
-function thesGo(word, lang){ thFrom = (screen === "wstory" || screen === "issue") ? screen : "home"; if(lang) thLang = lang; thPick = null; if(word){ thQ = String(word).replace(/[^\p{L}\p{M}'\- ]/gu, "").trim(); thRes = null; go("thes"); thesSearch(); } else go("thes"); }
+function thesGo(word, lang){ thFrom = (screen === "wstory" || screen === "issue" || screen === "tk") ? screen : "home"; if(lang) thLang = lang; thPick = null; if(word){ thQ = String(word).replace(/[^\p{L}\p{M}'\- ]/gu, "").trim(); thRes = null; go("thes"); thesSearch(); } else go("thes"); }
 async function thesSearch(){
   const w = ($("#thQ") ? $("#thQ").value : thQ).trim(); if(!w) return toast(thLang === "ar" ? "اكتب كلمة أولًا" : "Type a word first!");
   thQ = w; thPick = null; const key = "wn_th_" + thLang + "_" + w.toLowerCase();
@@ -1872,7 +1873,7 @@ async function thesSave(w, example, level){
 NEW_SCREENS.thes = function(){
   const ar = thLang === "ar", R = thRes, bank = entries.filter(e => e.kind === "word");
   setTimeout(() => { const i = $("#thQ"); if(i){ i.onkeydown = e => { if(e.key === "Enter") thesSearch(); }; } }, 0);
-  return khead(ar ? "المرادفات 📖" : "Thesaurus 📖", ar ? "ابحث عن كلمة أجمل" : "Find a better word", "var(--blue)", thFrom, thFrom === "wstory" ? "‹ Story" : thFrom === "issue" ? "‹ Issue" : "‹ My journal") + `<div class="body">
+  return khead(ar ? "المرادفات 📖" : "Thesaurus 📖", ar ? "ابحث عن كلمة أجمل" : "Find a better word", "var(--blue)", thFrom, thFrom === "wstory" ? "‹ Story" : thFrom === "issue" ? "‹ Issue" : thFrom === "tk" ? "‹ Toolkit" : "‹ My journal") + `<div class="body">
     <div class="card"><div class="th-row" ${ar ? 'dir="rtl"' : ""}><input class="title" id="thQ" value="${esc(thQ)}" placeholder="${ar ? "اكتب كلمة، مثل: كبير" : "Type a word, e.g. big"}" ${ar ? 'dir="rtl"' : ""}><button class="btn" onclick="thesSearch()">${ar ? "ابحث" : "Search"}</button></div>
       <span class="wl-seg" style="margin-top:8px;display:inline-flex"><button class="${!ar ? "on" : ""}" onclick="thLang='en';thRes=null;draw()">English</button><button class="${ar ? "on" : ""}" onclick="thLang='ar';thRes=null;draw()">العربية</button></span></div>
     ${thBusy ? `<div class="card center">🐦 ${ar ? "أبحث عن كلمات…" : "Looking for words…"}</div>` : ""}
@@ -2134,6 +2135,68 @@ NEW_SCREENS.home = function(){ const h = _homeIss(); if(typeof h !== "string") r
   .is-facts{background:#fff7dc}.is-facts p{font-weight:700;margin:6px 0}
   .is-persp .item b{color:var(--navy)}.is-persp .item p{margin-top:4px}
   .is-q span{font-weight:800;color:var(--muted);font-size:13px}.is-q p{font-weight:700;margin:4px 0 6px}`; document.head.appendChild(st); })();
+
+
+/* =====================================================================
+   EXHIBITION TOOLKIT for students: guides + interview sheet, survey maker, letters
+   ===================================================================== */
+let tkSec = "", tkLang = "en", tkIss = "", tkLetterId = "", tkSv = { title: "", who: "", qs: [{ q: "", type: "yn", opts: "" }] };
+const kTkIssue = id => { tkIss = id; draw(); };
+function kTkLetter(id){ tkLetterId = id; go("tkletter"); }
+function kPrint(title, body){ const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to print"); w.document.write(`<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.5;color:#1d2433}h1{color:#14325c}.line{border-bottom:1px solid #999;height:28px}.box{border:1px solid #999;border-radius:6px;padding:6px 10px;margin:6px 0}${TOOLKIT.css}</style></head><body>${body}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); }
+NEW_SCREENS.tk = function(){
+  const ar = tkLang === "ar", S = TOOLKIT.sections;
+  setTimeout(() => { const el = document.getElementById("tkOpen"); if(el && tkSec && !el.dataset.sc){ el.dataset.sc = 1; } }, 0);
+  return khead(ar ? "حقيبة أدوات المعرض 🧰" : "Exhibition toolkit 🧰", ar ? "كل ما تحتاجه للبحث والعرض" : "Everything you need to research and present", "var(--blue)", "home", "‹ My journal") + `<div class="body" ${ar ? 'dir="rtl"' : ""}>
+    <div style="display:flex;justify-content:flex-end"><span class="wl-seg"><button class="${!ar ? "on" : ""}" onclick="tkLang='en';draw()">English</button><button class="${ar ? "on" : ""}" onclick="tkLang='ar';draw()">العربية</button></span></div>
+    <div class="tk-secs" style="margin-top:10px">${S.map(([k, ic, en, a, sen, sa], i) => `<button class="tk-sec ${i < 3 ? "g" : "a"} ${tkSec === k ? "on" : ""}" onclick="tkSec=tkSec==='${k}'?'':'${k}';draw()"><span>${ic}</span><b>${ar ? a : en}</b><small>${ar ? sa : sen}</small></button>`).join("")}</div>
+    ${tkSec === "interview" ? `<div class="card"><h2>🛠️ ${ar ? "أدوات لمجموعتك" : "Tools for your group"}</h2><div class="tiles">${tileW("🎙️", ar ? "ورقة المقابلة" : "Interview sheet", "#0f766e", "go('tkinterview')")}${tileW("📋", ar ? "صانع الاستطلاع" : "Survey maker", "var(--lilac)", "go('tksurvey')")}</div></div>` : ""}
+    ${tkSec ? `<div id="tkOpen">${TOOLKIT.html(tkSec, tkLang, { issue: tkIss || (tkSec === "uae" ? "plastic" : ""), onIssue: "kTkIssue", onWord: "thesGo", letterBtn: "kTkLetter", btnClass: "btn small ghost" })}</div>` : `<div class="card center" style="margin-top:12px"><p class="lbl">${ar ? "👆 اختر قسمًا لتبدأ." : "👆 Choose a section to start."}</p></div>`}</div>`;
+};
+NEW_SCREENS.tkinterview = function(){ const ar = tkLang === "ar", st = TOOLKIT.interview.starters;
+  return khead(ar ? "ورقة المقابلة 🎙️" : "Interview sheet 🎙️", ar ? "سجّل ما تعلمته من خبير" : "Record what you learn from an expert", "#0f766e", "tk", ar ? "‹ الأدوات" : "‹ Toolkit") + `<div class="body" ${ar ? 'dir="rtl"' : ""}>
+    <div class="card"><p class="lbl">${ar ? "مَن قابلت؟" : "Who did you interview?"}</p><input class="title" id="ivN" placeholder="${ar ? "الاسم" : "Name"}"><input class="title" id="ivJ" style="margin-top:6px" placeholder="${ar ? "عمله أو دوره" : "Their job or role"}"><input class="title" id="ivD" type="date" style="margin-top:6px" value="${new Date().toISOString().slice(0, 10)}"></div>
+    ${[0, 1, 2, 3, 4].map(i => `<div class="card"><p class="lbl">${ar ? "سؤال" : "Question"} ${i + 1}</p><input class="title" id="ivQ${i}" placeholder="${esc(isT(st[i], tkLang))}"><p class="lbl" style="margin-top:8px">${ar ? "الإجابة (كلمات مفتاحية)" : "Answer (key words)"}</p><div class="mic-row">${micBtn("ivA" + i)}<textarea id="ivA${i}" style="min-height:60px"></textarea></div></div>`).join("")}
+    <div class="card"><p class="lbl">${ar ? "أهم شيء تعلمناه" : "The most important thing we learned"}</p><textarea id="ivL"></textarea></div>
+    <button class="btn wide leaf" onclick="kTkSaveInterview()">💾 ${ar ? "احفظ في ملاحظات بحثي" : "Save to my research notes"}</button>
+    <button class="btn wide ghost" style="margin-top:8px" onclick="kTkPrintInterview()">🖨️ ${ar ? "اطبع ورقة فارغة" : "Print a blank sheet"}</button></div>`; };
+async function kTkSaveInterview(){ const n = $("#ivN").value.trim(); if(!n) return toast(tkLang === "ar" ? "اكتب اسم الشخص أولًا" : "Write who you interviewed first!");
+  const qa = [0, 1, 2, 3, 4].map(i => [$("#ivQ" + i).value.trim(), $("#ivA" + i).value.trim()]).filter(x => x[0] || x[1]);
+  const text = qa.map(([q, a]) => `Q: ${q}\nA: ${a}`).join("\n\n") + ($("#ivL").value.trim() ? `\n\n⭐ ${$("#ivL").value.trim()}` : "");
+  if(await addEntry("research", (tkLang === "ar" ? "مقابلة مع " : "Interview with ") + n, { text, source: `Interview: ${n}${$("#ivJ").value.trim() ? ", " + $("#ivJ").value.trim() : ""}, ${$("#ivD").value}`, tool: "interview" })) go("tk"); }
+function kTkPrintInterview(){ const ar = tkLang === "ar"; kPrint("Interview sheet", `<div ${ar ? 'dir="rtl"' : ""}><h1>🎙️ ${ar ? "ورقة المقابلة" : "Interview sheet"}</h1><p>${ar ? "الاسم:" : "Name:"} ______________________ ${ar ? "العمل:" : "Job:"} ______________________ ${ar ? "التاريخ:" : "Date:"} __________</p>${[1, 2, 3, 4, 5].map(i => `<div class="box"><b>${ar ? "سؤال" : "Question"} ${i}:</b><div class="line"></div><b>${ar ? "الإجابة:" : "Answer:"}</b><div class="line"></div><div class="line"></div></div>`).join("")}<div class="box"><b>${ar ? "أهم شيء تعلمناه:" : "The most important thing we learned:"}</b><div class="line"></div><div class="line"></div></div></div>`); }
+const TK_QTYPES = [["yn", "Yes / No", "نعم / لا"], ["scale", "1 to 5", "من 1 إلى 5"], ["choice", "Choices", "خيارات"], ["open", "Open answer", "إجابة مفتوحة"]];
+NEW_SCREENS.tksurvey = function(){ const ar = tkLang === "ar";
+  return khead(ar ? "صانع الاستطلاع 📋" : "Survey maker 📋", ar ? "اسأل الناس واعرف آراءهم" : "Find out what people think", "var(--lilac)", "tk", ar ? "‹ الأدوات" : "‹ Toolkit") + `<div class="body" ${ar ? 'dir="rtl"' : ""}>
+    <div class="card"><p class="lbl">${ar ? "عنوان الاستطلاع" : "Survey title"}</p><input class="title" value="${esc(tkSv.title)}" oninput="tkSv.title=this.value" placeholder="${ar ? "مثال: كم من البلاستيك نستخدم؟" : "e.g. How much plastic do we use?"}">
+      <p class="lbl" style="margin-top:8px">${ar ? "من ستسأل؟" : "Who will you ask?"}</p><input class="title" value="${esc(tkSv.who)}" oninput="tkSv.who=this.value" placeholder="${ar ? "مثال: طلاب الصف الرابع" : "e.g. Grade 4 students"}"></div>
+    ${tkSv.qs.map((q, i) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><p class="lbl">${ar ? "سؤال" : "Question"} ${i + 1}</p>${tkSv.qs.length > 1 ? `<button class="x" onclick="tkSv.qs.splice(${i},1);draw()">✕</button>` : ""}</div>
+      <input class="title" value="${esc(q.q)}" oninput="tkSv.qs[${i}].q=this.value">
+      <div class="g-chips">${TK_QTYPES.map(([k, en, a]) => `<button class="g-chip ${q.type === k ? "on" : ""}" onclick="tkSv.qs[${i}].type='${k}';draw()">${ar ? a : en}</button>`).join("")}</div>
+      ${q.type === "choice" ? `<input class="title" value="${esc(q.opts)}" oninput="tkSv.qs[${i}].opts=this.value" placeholder="${ar ? "اكتب الخيارات مفصولة بفواصل" : "Write the choices, separated by commas"}">` : ""}</div>`).join("")}
+    ${tkSv.qs.length < 10 ? `<button class="btn wide ghost" onclick="tkSv.qs.push({q:'',type:'yn',opts:''});draw()">＋ ${ar ? "أضف سؤالًا" : "Add a question"}</button>` : ""}
+    <div class="card" style="margin-top:12px"><h2>💡 ${ar ? "نصائح" : "Tips"}</h2>${TOOLKIT.interview.surveyTips.map(t => `<p>• ${esc(isT(t, tkLang))}</p>`).join("")}</div>
+    <button class="btn wide" onclick="kTkPrintSurvey()">🖨️ ${ar ? "اطبع الاستطلاع" : "Print the survey"}</button>
+    <button class="btn wide leaf" style="margin-top:8px" onclick="kTkSaveSurvey()">💾 ${ar ? "احفظ في ملاحظات بحثي" : "Save to my research notes"}</button></div>`; };
+function tkSurveyLines(){ return tkSv.qs.filter(q => q.q.trim()); }
+function kTkPrintSurvey(){ const L = tkSurveyLines(), ar = tkLang === "ar"; if(!L.length) return toast(ar ? "اكتب سؤالًا أولًا" : "Write a question first!");
+  const ans = q => q.type === "yn" ? `☐ ${ar ? "نعم" : "Yes"} &nbsp;&nbsp; ☐ ${ar ? "لا" : "No"}` : q.type === "scale" ? "☐ 1 &nbsp; ☐ 2 &nbsp; ☐ 3 &nbsp; ☐ 4 &nbsp; ☐ 5" : q.type === "choice" ? q.opts.split(",").map(o => "☐ " + esc(o.trim())).filter(x => x.length > 2).join(" &nbsp;&nbsp; ") : `<div class="line"></div><div class="line"></div>`;
+  kPrint(tkSv.title || "Survey", `<div ${ar ? 'dir="rtl"' : ""}><h1>📋 ${esc(tkSv.title || (ar ? "استطلاع" : "Survey"))}</h1>${tkSv.who ? `<p>${esc(tkSv.who)}</p>` : ""}<p>${ar ? "لا تكتب اسمك. شكرًا لمساعدتنا!" : "Please do not write your name. Thank you for helping us!"}</p>${L.map((q, i) => `<div class="box"><b>${i + 1}. ${esc(q.q)}</b><p>${ans(q)}</p></div>`).join("")}</div>`); }
+async function kTkSaveSurvey(){ const L = tkSurveyLines(); if(!L.length) return toast(tkLang === "ar" ? "اكتب سؤالًا أولًا" : "Write a question first!");
+  const text = L.map((q, i) => `${i + 1}. ${q.q} (${(TK_QTYPES.find(t => t[0] === q.type) || ["", ""])[1]}${q.type === "choice" && q.opts ? ": " + q.opts : ""})`).join("\n") + "\n\nResults: ";
+  if(await addEntry("research", (tkLang === "ar" ? "استطلاع: " : "Survey: ") + (tkSv.title || ""), { text, source: "Our survey" + (tkSv.who ? ": " + tkSv.who : ""), tool: "survey" })) go("tk"); }
+NEW_SCREENS.tkletter = function(){ const m = TOOLKIT.interview.templates.find(t => t.id === tkLetterId); if(!m){ screen = "tk"; return NEW_SCREENS.tk(); } const ar = tkLang === "ar";
+  return khead(`✉️ ${esc(isT(m.title, tkLang))}`, ar ? "املأ الفراغات بين الأقواس" : "Fill in the gaps in [brackets]", "#b45309", "tk", ar ? "‹ الأدوات" : "‹ Toolkit") + `<div class="body" ${ar ? 'dir="rtl"' : ""}>
+    <div class="card"><textarea id="tkLt" style="min-height:360px;line-height:1.6" ${ar ? 'dir="rtl"' : ""}>${esc(isT(m.body, tkLang))}</textarea><p class="wl-tip">${ar ? "👨‍👩‍👧 اطلب من معلمك قراءة الرسالة قبل إرسالها." : "👨‍👩‍👧 Ask your teacher to read your letter before you send it."}</p></div>
+    <button class="btn wide leaf" onclick="kTkSaveLetter()">💾 ${ar ? "احفظ في ملاحظات بحثي" : "Save to my research notes"}</button>
+    <button class="btn wide ghost" style="margin-top:8px" onclick="kPrint('Letter','<pre style=&quot;white-space:pre-wrap;font-family:Arial;font-size:15px&quot;>'+esc($('#tkLt').value)+'</pre>')">🖨️ ${ar ? "اطبع" : "Print"}</button></div>`; };
+async function kTkSaveLetter(){ const t = $("#tkLt").value.trim(); if(/\[[^\]]+\]/.test(t) && !confirm(tkLang === "ar" ? "ما زالت هناك فراغات بين أقواس. هل تريد الحفظ؟" : "There are still gaps in [brackets]. Save anyway?")) return;
+  const m = TOOLKIT.interview.templates.find(x => x.id === tkLetterId);
+  if(await addEntry("research", isT(m.title, tkLang), { text: t, source: "Our letter", tool: "letter" })) go("tk"); }
+const _homeTk = NEW_SCREENS.home;
+NEW_SCREENS.home = function(){ const h = _homeTk(); if(typeof h !== "string" || !h.includes('<h3 class="sect">📓 Reflect</h3>')) return h;
+  return h.replace('<h3 class="sect">📓 Reflect</h3>', `<div class="tiles">${tileW("🧰", "Exhibition toolkit", "linear-gradient(135deg,#b45309,#f59e0b)", "go('tk')", true)}</div><h3 class="sect">📓 Reflect</h3>`); };
+(function(){ const st = document.createElement("style"); st.textContent = TOOLKIT.css + `.tk-block{font-size:16px}.tk-secs{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}`; document.head.appendChild(st); })();
 
 start();
 </script>
