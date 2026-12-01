@@ -2878,7 +2878,7 @@ async function exOpen(id){
   exS.cls = exS.classes.find(c => c.id === id); exS.group = null; exS.kid = null;
   const [e, g, m, k, en, gr, fb] = await Promise.all([
     db.from("exhibitions").select("*").eq("class_id", id), db.from("exh_groups").select("*").eq("class_id", id).order("name"),
-    db.from("exh_mentors").select("*").eq("class_id", id).order("name"), db.from("students").select("id, first_name, picture").eq("class_id", id).order("first_name"),
+    db.from("exh_mentors").select("*").eq("class_id", id).order("name"), db.from("students").select("*").eq("class_id", id).order("first_name"),
     db.from("entries").select("*").eq("class_id", id).in("kind", ["passion","journal","exh_self","exh_reflect","research","exh_mentor","wonder","word"]).order("created_at", { ascending: false }),
     db.from("exh_grades").select("*").eq("class_id", id), db.from("exh_feedback").select("*").eq("class_id", id).order("created_at")]);
   exS.exh = (e.data || [])[0] || null; exS.groups = g.data || []; exS.mentors = m.data || []; exS.kids = k.data || []; exS.entries = en.data || []; exS.grades = gr.data || []; exS.feedback = fb.data || [];
@@ -6323,6 +6323,91 @@ lpfWeekView = function(){ return _lpfWeekViewG().replace(/Choose an attribute of
   .lp-scale{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lp-sc{border-radius:14px;background:#f3faf5;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}.lp-sc span{font-size:26px}.lp-sc small{color:var(--muted)}
   .lp-refq{margin-top:10px !important;font-weight:700}
   @media(max-width:900px){.lp-g2{grid-template-columns:1fr}.lp-week{grid-template-columns:1fr 1fr}.lp-full .lp-hero{flex-direction:column}}`; document.head.appendChild(st); })();
+
+/* =====================================================================
+   EXHIBITION STUDENTS: first name, last name and class section
+   (needs students.last_name and students.section, see the SQL setup)
+   ===================================================================== */
+exS.kf = exS.kf || "";          // class filter
+exS.kedit = null;               // student being edited
+exS.kadd = exS.kadd || "rows";  // "rows" or "paste"
+exS.krows = exS.krows || [{ f: "", l: "", s: "" }, { f: "", l: "", s: "" }, { f: "", l: "", s: "" }];
+const kFull = k => [k.first_name, k.last_name].filter(Boolean).join(" ");
+const kSecs = () => [...new Set(exS.kids.map(k => (k.section || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+const kSort = (a, b) => (a.section || "~").localeCompare(b.section || "~", undefined, { numeric: true }) || (a.first_name || "").localeCompare(b.first_name || "") || (a.last_name || "").localeCompare(b.last_name || "");
+function kErr(e){ const m = tcErr(e); return /last_name|section/.test(String((e && e.message) || m)) ? "Last names and classes are not set up yet. Run the student names SQL in Supabase once, then try again." : m; }
+function kSecSel(id, val, extra){ const S = kSecs(); return `<input id="${id}" type="text" list="kseclist" value="${esc(val || "")}" placeholder="e.g. 5A" ${extra || ""}>`; }
+
+exKids = function(){
+  const c = exS.cls, admin = exAdmin(), all = exS.kids.slice().sort(kSort), S = kSecs();
+  const K = exS.kf === "__none" ? all.filter(k => !(k.section || "").trim()) : exS.kf ? all.filter(k => (k.section || "").trim() === exS.kf) : all;
+  const noSec = all.filter(k => !(k.section || "").trim()).length;
+  const chips = all.length ? `<div class="kchips"><button class="${!exS.kf ? "on" : ""}" onclick="exS.kf='';render()">All classes <b>${all.length}</b></button>${S.map(s => `<button class="${exS.kf === s ? "on" : ""}" onclick="exS.kf=${esc(JSON.stringify(s))};render()">🏫 ${esc(s)} <b>${all.filter(k => (k.section || "").trim() === s).length}</b></button>`).join("")}${noSec && S.length ? `<button class="${exS.kf === "__none" ? "on" : ""}" onclick="exS.kf='__none';render()">No class yet <b>${noSec}</b></button>` : ""}</div>` : "";
+  const groups = exS.kf ? [[exS.kf === "__none" ? "No class yet" : exS.kf, K]] : (S.length ? S.map(s => [s, K.filter(k => (k.section || "").trim() === s)]).concat(noSec ? [["No class yet", K.filter(k => !(k.section || "").trim())]] : []) : [["", K]]);
+  const row = k => { const n = exS.entries.filter(e => e.student_id === k.id).length;
+    if(admin && exS.kedit === k.id) return `<tr class="kedit"><td><span class="kpic">${esc(k.picture || "🙂")}</span></td><td><input id="ke_f" type="text" value="${esc(k.first_name || "")}" placeholder="First name"></td><td><input id="ke_l" type="text" value="${esc(k.last_name || "")}" placeholder="Last name"></td><td>${kSecSel("ke_s", k.section)}</td><td colspan="3" style="text-align:right;white-space:nowrap"><button class="btn small" onclick="exSaveKid('${k.id}')">Save</button> <button class="link" onclick="exS.kedit=null;render()">Cancel</button></td></tr>`;
+    return `<tr><td><span class="kpic">${esc(k.picture || "🙂")}</span></td><td><b>${esc(k.first_name || "")}</b></td><td>${esc(k.last_name || "")}</td><td>${(k.section || "").trim() ? `<span class="ksec">${esc(k.section)}</span>` : `<span class="hint">—</span>`}</td><td><code class="kcode">${esc(kidCode(c, k))}</code></td><td>${n ? `<button class="link" onclick="exS.kid='${k.id}';render()">${n} entr${n === 1 ? "y" : "ies"}</button>` : `<span class="hint">Nothing yet</span>`}</td>${admin ? `<td style="text-align:right;white-space:nowrap"><button class="link" onclick="exS.kedit='${k.id}';render()">✏️ Edit</button> <button class="link danger" onclick="exRemoveKid('${k.id}')">Remove</button></td>` : ""}</tr>`; };
+  const table = K.length ? groups.filter(g => g[1].length).map(([s, list]) => `${s ? `<div class="ksech">🏫 ${esc(s)} <span>${list.length} student${list.length === 1 ? "" : "s"}</span></div>` : ""}<table class="tbl ktbl"><colgroup><col style="width:44px"><col><col><col style="width:110px"><col style="width:185px"><col style="width:110px">${admin ? `<col style="width:150px">` : ""}</colgroup><tr><th></th><th>First name</th><th>Last name</th><th>Class</th><th>Code</th><th>Journal</th>${admin ? "<th></th>" : ""}</tr>${list.map(row).join("")}</table>`).join("")
+    : `<div class="empty">👧<br><br>${all.length ? "No students in this class." : `No students yet.${admin ? " Add them below." : " Your PYP coordinator will add them."}`}</div>`;
+  const addRows = exS.krows.map((r, i) => `<div class="krow"><input type="text" placeholder="First name" value="${esc(r.f)}" oninput="exS.krows[${i}].f=this.value"><input type="text" placeholder="Last name" value="${esc(r.l)}" oninput="exS.krows[${i}].l=this.value"><input type="text" list="kseclist" placeholder="Class, e.g. 5A" value="${esc(r.s)}" oninput="exS.krows[${i}].s=this.value"><button class="link danger" title="Remove this row" onclick="exS.krows.splice(${i},1);if(!exS.krows.length)exS.krows.push({f:'',l:'',s:''});render()">✕</button></div>`).join("");
+  const add = !admin ? `<p class="hint" style="margin-top:10px">🔒 Only the PYP coordinator can add or remove students.</p>` : `<div class="kadd">
+    <div class="actions" style="margin-top:0"><div class="label" style="margin:0">＋ Add students</div><div class="ktabs"><button class="${exS.kadd === "rows" ? "on" : ""}" onclick="exS.kadd='rows';render()">✍️ Type names</button><button class="${exS.kadd === "paste" ? "on" : ""}" onclick="exS.kadd='paste';render()">📋 Paste a list</button></div></div>
+    ${exS.kadd === "rows" ? `<div class="krow khead"><span>First name</span><span>Last name</span><span>Class</span><span></span></div>${addRows}
+      <div class="actions"><button class="link" onclick="const s=(exS.krows[exS.krows.length-1]||{}).s||exS.kf.replace('__none','');exS.krows.push({f:'',l:'',s:s},{f:'',l:'',s:s},{f:'',l:'',s:s});render()">＋ More rows</button><button class="btn" onclick="exAddKids()">＋ Add students</button></div>`
+    : `<p class="hint" style="margin:4px 0 8px">One student per line: <b>First name, Last name, Class</b>. You can also copy three columns straight from Excel or Google Sheets and paste them here.</p>
+      <textarea id="exkids" style="min-height:120px" placeholder="Layla, Ahmed, 5A&#10;Omar, Khan, 5A&#10;Sara, Ali, 5B"></textarea>
+      <div class="actions"><span class="hint">Leave out the last name or class if you don't have them yet. You can edit them later.</span><button class="btn" onclick="exAddKids()">＋ Add students</button></div>`}</div>`;
+  return `<datalist id="kseclist">${S.map(s => `<option value="${esc(s)}">`).join("")}</datalist><div class="card"><div class="actions" style="margin-top:0"><div class="label" style="margin:0">👧 Students (${all.length})${S.length ? ` · ${S.length} class${S.length === 1 ? "" : "es"}` : ""}</div>${all.length ? `<button class="btn small ghost" onclick="exPrintCodes()">🖨️ Print code cards${exS.kf ? " for this class" : ""}</button>` : ""}</div>
+    <p class="hint" style="margin-bottom:10px">Each student has their own code. They type it on the WonderNest home page (box "Exhibition journal"), or scan the QR code on their card. It opens their exhibition journal and the Wonder Library only.</p>
+    ${chips}${table}${add}</div>
+    ${admin ? `<div class="card"><div class="label">🔑 Give Grade 5 teachers access</div><p class="hint" style="margin-bottom:8px">Share this teacher code with the Grade 5 teachers only. They type it on their PYP Exhibition page to read journals and guide groups. Never give it to students.</p>
+      ${exS.showT ? `<code class="kcode" style="font-size:20px">${esc(c.teacher_code || "")}</code>` : `<button class="btn small ghost" onclick="exS.showT=true;render()">🔒 Show teacher code</button>`}</div>` : ""}`;
+};
+
+exAddKids = async function(){
+  if(!exAdmin()) return;
+  let list;
+  if(exS.kadd === "paste"){
+    list = ($("#exkids").value || "").split(/\n/).map(line => { const p = (line.includes("\t") ? line.split("\t") : line.split(",")).map(x => x.trim());
+      if(p.length === 1 && p[0].includes(" ")){ const w = p[0].split(/\s+/); return { f: w[0], l: w.slice(1).join(" "), s: "" }; }
+      return { f: p[0] || "", l: p[1] || "", s: p[2] || "" }; });
+  } else list = exS.krows.map(r => ({ f: (r.f || "").trim(), l: (r.l || "").trim(), s: (r.s || "").trim() }));
+  list = list.filter(r => r.f).slice(0, 120);
+  if(!list.length) return toast("Type at least one first name");
+  const used = exS.kids.map(s => s.picture);
+  const rows = list.map(r => { const free = PICTURES.filter(p => !used.includes(p)), pool = free.length ? free : PICTURES, pic = pool[Math.floor(Math.random() * pool.length)]; used.push(pic);
+    return { class_id: exS.cls.id, first_name: r.f.slice(0, 40), last_name: r.l.slice(0, 60), section: r.s.toUpperCase().slice(0, 20), picture: pic }; });
+  const { error: e } = await db.from("students").insert(rows);
+  if(e){ error = kErr(e); return render(); }
+  error = ""; exS.krows = [{ f: "", l: "", s: rows[rows.length - 1].section }, { f: "", l: "", s: rows[rows.length - 1].section }, { f: "", l: "", s: rows[rows.length - 1].section }];
+  toast(`${rows.length} added ✓`); exOpen(exS.cls.id);
+};
+async function exSaveKid(id){
+  const f = ($("#ke_f").value || "").trim(), l = ($("#ke_l").value || "").trim(), s = ($("#ke_s").value || "").trim().toUpperCase();
+  if(!f) return toast("The first name can't be empty");
+  const { error: e } = await db.from("students").update({ first_name: f.slice(0, 40), last_name: l.slice(0, 60), section: s.slice(0, 20) }).eq("id", id);
+  if(e){ error = kErr(e); return render(); }
+  const k = exS.kids.find(x => x.id === id); if(k) Object.assign(k, { first_name: f, last_name: l, section: s });
+  exS.kedit = null; error = ""; toast("Saved ✓"); render();
+}
+/* code cards: full name and class, sorted by class (only the chosen class when filtered) */
+const _exPrintCodesN = exPrintCodes;
+exPrintCodes = function(){
+  const keep = exS.kids;
+  let list = keep.slice().sort(kSort); if(exS.kf === "__none") list = list.filter(k => !(k.section || "").trim()); else if(exS.kf) list = list.filter(k => (k.section || "").trim() === exS.kf);
+  exS.kids = list.map(k => Object.assign({}, k, { first_name: kFull(k) + ((k.section || "").trim() ? " · " + k.section : "") }));
+  try{ _exPrintCodesN(); } finally { exS.kids = keep; }
+};
+(function(){ const st = document.createElement("style"); st.textContent = `
+  .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.kchips button{border:1.5px solid #e3ebf8;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;color:#14325c}.kchips button b{background:#eef3fb;border-radius:999px;padding:1px 7px;margin-inline-start:4px;font-size:12px}.kchips button.on{background:#1f4fae;color:#fff;border-color:#1f4fae}.kchips button.on b{background:#ffffff33}
+  .ksech{font-weight:800;color:#14325c;margin:14px 0 6px;font-size:15px}.ksech span{font-weight:600;color:var(--muted);font-size:13px;margin-inline-start:6px}
+  .ktbl{table-layout:fixed;width:100%}.ktbl td{vertical-align:middle}.kpic{font-size:22px}.ksec{background:#eef3fb;color:#1f4fae;border-radius:8px;padding:2px 8px;font-weight:800;font-size:13px}
+  .ktbl input,.krow input{box-sizing:border-box;width:100%;border:1.5px solid #d6deea;border-radius:10px;padding:8px 10px;font:inherit;background:#fff}
+  .ktbl tr.kedit td{background:#fffaf0}
+  .kadd{margin-top:18px;border-top:1.5px dashed #e3ebf8;padding-top:14px}
+  .krow{display:grid;grid-template-columns:1fr 1fr 160px 28px;gap:8px;margin:6px 0;align-items:center}.krow.khead span{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .ktabs{display:flex;gap:4px;background:#f1f5fb;border-radius:12px;padding:3px}.ktabs button{border:0;background:none;border-radius:9px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;color:#14325c}.ktabs button.on{background:#fff;box-shadow:0 1px 4px #0001}
+  @media(max-width:800px){.krow{grid-template-columns:1fr 1fr}.krow input:nth-child(3){grid-column:1/2}}`; document.head.appendChild(st); })();
 
 render();
 initAuth();
