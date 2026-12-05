@@ -4662,15 +4662,26 @@ function twsHTML(){
       <div class="tres-fam" style="color:#3A7BD5">For students · three editions</div>
       <h2>Student Thinking Sheets</h2><p class="tres-line">Seven sheets that show the thinking below the waterline.</p>
       <ul>${TWS_STUDENT.map(([t, m, d]) => `<li><b>${esc(t)}</b> <span class="tag">${esc(m)}</span><br><span class="hint">${esc(d)}</span></li>`).join("")}</ul>
-      <div class="tws-eds">${TWS_FILES.map(([l, f, d]) => `<a class="tws-ed" href="resources/${f}" download><b>${esc(l)}</b><span>${esc(d)}</span><em>Download</em></a>`).join("")}</div>
+      <div class="tws-eds">${TWS_FILES.map(([l, f, d]) => `<a class="tws-ed" href="#" onclick="return wnDoc('${f}', this)"><b>${esc(l)}</b><span>${esc(d)}</span><em>Download</em></a>`).join("")}</div>
     </div>
     <div class="card tres-card" style="border-top:5px solid #D9A93F">
       <div class="tres-fam" style="color:#B8892A">For teachers</div>
       <h2>Teacher Planning Sheets</h2><p class="tres-line">Six sheets for planning inquiry with intention, alongside your unit planner.</p>
       <ul>${TWS_TEACHER.map(([t, m]) => `<li><b>${esc(t)}</b> <span class="tag">${esc(m)}</span></li>`).join("")}</ul>
-      <div class="tres-foot"><span class="hint">Word document · 7 pages · editable</span><a class="btn small" href="resources/WonderNest_Teacher_Planning_Sheets.docx" download>Download</a></div>
+      <div class="tres-foot"><span class="hint">Word document · 7 pages · editable</span><a class="btn small" href="#" onclick="return wnDoc('WonderNest_Teacher_Planning_Sheets.docx', this)">Download</a></div>
     </div>
   </div>`;
+}
+/* Paid toolkit documents live in private storage: only signed-in WonderNest teachers can download them */
+async function wnDoc(file, el){
+  try{
+    if(el) el.style.opacity = .6;
+    const { data, error } = await db.storage.from("teacher-resources").createSignedUrl(file, 120, { download: file });
+    if(error || !data) throw error || new Error("No link");
+    window.location.href = data.signedUrl;
+  }catch(e){ toast("Please sign in as a WonderNest teacher to download this resource."); }
+  finally{ if(el) el.style.opacity = ""; }
+  return false;
 }
 function tresView(){
   const card = r => `<div class="card tres-card" style="border-top:5px solid ${r.col}">
@@ -4678,7 +4689,7 @@ function tresView(){
       <h2>${esc(r.title)}</h2><p class="tres-line">${esc(r.line)}</p>
       <ul>${r.inside.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
       <div class="tres-foot"><span class="hint">Word document · ${r.pages} pages · editable</span>
-      <a class="btn small" href="resources/${r.file}" download>Download</a></div></div>`;
+      <a class="btn small" href="#" onclick="return wnDoc('${r.file}', this)">Download</a></div></div>`;
   return `<div class="top"><div><div class="crumb">WonderNest › Resources</div><h1>📘 Teacher resources</h1></div></div>
   <div class="card tres-hero"><div>
     <div class="label">The WonderNest toolkit · pilot edition</div>

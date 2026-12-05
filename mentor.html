@@ -103,7 +103,7 @@ function mcHTML(d){
     ${sug.length ? `<div class="mcsug"><div class="lbl" style="margin-top:4px">Suggested for this group right now</div>${sug.map(by).filter(Boolean).map(card).join("")}</div>` : ""}
     <details class="mcrules"><summary>Your five golden rules</summary><ol>${MC.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ol></details>
     <details class="mcall"><summary>All ${MC.cards.length} coaching cards</summary>${stages.map(st => `<div class="lbl">${esc(st)}</div>${MC.cards.filter(c => c.stage === st).map(card).join("")}`).join("")}</details>
-    <p class="hint" style="margin-top:12px"><a href="resources/WonderNest_Exhibition_Mentor_Coaching_Cards.docx" download>Download the printable cards (Word)</a></p></div>`;
+    <p class="hint" style="margin-top:12px">Printable cards: ask your PYP coordinator for a copy.</p></div>`;
 }
 
 /* ---------- meeting calendar, timeline and group tasks for mentors ---------- */
