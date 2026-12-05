@@ -883,6 +883,8 @@ const STOPS = [
 ];
 const PLANTS = ["🌰","🌱","🌿","🪴","🌷","🌸"];
 const WORKER_URL = "https://wondernest-ai.thinknest2026.workers.dev";
+/* send the signed-in person's login with every AI request, so only WonderNest users can use the AI */
+async function aiHeaders(){ let t = ""; try{ const { data } = await db.auth.getSession(); t = (data && data.session && data.session.access_token) || ""; }catch(e){} return t ? { "Content-Type": "application/json", "Authorization": "Bearer " + t } : { "Content-Type": "application/json" }; }
 let inqs = [], provs = [], experts = [], gallery = [], mates = [], myNotes = [], curId = null, gId = null, nbMode = "note", tally = [{label:"",count:0},{label:"",count:0}];
 let coach = null, nudge = null, readOut = null, pickClue = null, recOn = false, recorder = null;
 const curInq = () => inqs.find(q => q.id === curId);
@@ -930,7 +932,7 @@ function stopHead(n){ const s = STOPS[n-1]; return `<div class="head" style="bac
 // ---- AI helpers (only where meaningful) ----
 async function kidAI(task, extra){
   const u = { theme: (me.current_unit && me.current_unit.themeName) || "", description: "", ageBand: me.grade || "", duration: "", languages: "", centralIdea: (me.current_unit && me.current_unit.centralIdea) || "", lines: [], keyConcepts: [], atl: [] };
-  const res = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task, unit: Object.assign(u, extra) }) });
+  const res = await fetch(WORKER_URL, { method: "POST", headers: await aiHeaders(), body: JSON.stringify({ task, unit: Object.assign(u, extra) }) });
   const data = await res.json().catch(() => ({}));
   if(!res.ok) throw new Error(data.error || "The bird is resting. Try again soon!");
   return data;
