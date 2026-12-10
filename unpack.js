@@ -1,4 +1,4 @@
-/* WonderNest: Unpack objectives
+/* WonderNest: Beyond the Objective
    National Curriculum for England objectives broken down into knowledge, skills,
    vocabulary, "I can" targets, success criteria, evidence and common mistakes.
    The unpacked content lives in one file per grade (unpack-kg2.js, ...), keyed by the objective wording in objectives.js.
@@ -46,10 +46,10 @@ function upView(){
     : `<span class="up-chip off" title="Coming soon">${s} <small>soon</small></span>`).join("");
   const items = shown.map(([o, i]) => `<button class="up-item ${upS.open === i ? "on" : ""}" onclick="upS.open=${i};upS.edit=false;render()">
       <small>${esc(o[0])}</small><b>${esc(o[1])}</b>${upSchool(o) ? `<em>School version</em>` : ""}</button>`).join("") || `<p class="hint" style="padding:12px">No objectives match. Try another strand or search word.</p>`;
-  return `<div class="top"><div><div class="crumb">WonderNest › Planning</div><h1>📦 Unpack objectives</h1></div></div>
+  return `<div class="top"><div><div class="crumb">WonderNest › Planning</div><h1>📦 Beyond the Objective</h1></div></div>
   <div class="card up-intro"><div>
     <div class="label">National Curriculum for England</div>
-    <p>Unpacking breaks an objective down into what children need to <b>know</b>, what they need to <b>do</b>, and how they will <b>show</b> it. Choose an objective to see it unpacked. You can edit any part and save it, so every teacher in your school plans from the same version.</p></div>
+    <p><b>Beyond the Objective</b> unpacks each objective into what children need to <b>know</b>, what they need to <b>do</b>, and how they will <b>show</b> it. Choose an objective to see it unpacked. You can edit any part and save it, so every teacher in your school plans from the same version.</p></div>
     ${ready ? `<button class="btn small ghost" onclick="upWordAll()">Download all (Word)</button>` : ""}</div>
   <div class="up-bar">${gradeSel}<div class="up-chips">${subBtns}</div>
     <select onchange="upS.strand=this.value;render()"><option value="">All strands</option>${strands.map(s => `<option ${s === upS.strand ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -100,14 +100,14 @@ function upDocTable(o){
   return `<h2>${esc(o[1])}</h2><p><b>${esc(upS.grade)} (${esc(window.NC_YEARS[upS.grade])}) · ${esc(upS.sub)} · ${esc(o[0])}</b>${o[2] ? `<br>For example: ${esc(o[2])}` : ""}</p>
     <table>${UP_FIELDS.map(([f]) => `<tr><th style="width:24%;text-align:left">${esc(upLabel(f))}</th><td>${upCell(f, d[f])}</td></tr>`).join("")}</table>`;
 }
-const upTitle = () => `Unpacked objectives - ${upS.grade} ${upS.sub}`;
-function upWord(){ const o = upList()[upS.open]; if(o) wordDownload("Unpacked objective - " + upS.grade + " " + upS.sub + " - " + o[1].slice(0, 40), `<h1>Unpacked objective</h1>` + upDocTable(o)); }
-function upPrint(){ const o = upList()[upS.open]; if(o) printWin("Unpacked objective", upDocTable(o), "table{border-collapse:collapse;width:100%}td,th{border:1px solid #c9d1de;padding:6px;vertical-align:top}th{background:#eef4ff;color:#14325c}"); }
+const upTitle = () => `Beyond the Objective - ${upS.grade} ${upS.sub}`;
+function upWord(){ const o = upList()[upS.open]; if(o) wordDownload("Beyond the Objective - " + upS.grade + " " + upS.sub + " - " + o[1].slice(0, 40), `<h1>Beyond the Objective</h1>` + upDocTable(o)); }
+function upPrint(){ const o = upList()[upS.open]; if(o) printWin("Beyond the Objective", upDocTable(o), "table{border-collapse:collapse;width:100%}td,th{border:1px solid #c9d1de;padding:6px;vertical-align:top}th{background:#eef4ff;color:#14325c}"); }
 function upWordAll(){ const body = upList().filter(o => upData(o)).map(o => upDocTable(o)).join(`<br style="page-break-before:always">`); wordDownload(upTitle(), `<h1>${esc(upTitle())}</h1><p>${esc(settings.school || "")} · National Curriculum for England</p>` + body); }
 
 (function(){
   const ref = document.querySelector('.nav[data-view="td"]') || document.querySelector('.nav[data-view="summative"]');
-  if(ref){ const b = document.createElement("button"); b.className = "nav"; b.dataset.view = "unpack"; b.textContent = "📦 Unpack objectives"; ref.after(b);
+  if(ref){ const b = document.createElement("button"); b.className = "nav"; b.dataset.view = "unpack"; b.textContent = "📦 Beyond the Objective"; ref.after(b);
     b.addEventListener("click", () => { view = "unpack"; error = ""; upS.edit = false; render(); }); }
   const st = document.createElement("style"); st.textContent = `
   .up-intro{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.up-intro p{line-height:1.55}
