@@ -109,8 +109,8 @@
   }
 
   /* ---------- 2. shorter menu ---------- */
-  const MAIN = ["week", "home", "builder", "lessons", "summative", "wlib"];
-  const GROUPS = [["plan", "Planning tools", ["poiup", "cycle", "td", "unpack", "tres", "poi"]], ["g5", "Grade 5", ["exh"]], ["school", "School & settings", ["school", "reviews", "settings", "coord", "basics"]]];
+  const MAIN = ["week", "home", "builder", "cycle", "lessons", "summative", "wlib"];
+  const GROUPS = [["plan", "Planning tools", ["poiup", "td", "unpack", "tres", "poi"]], ["g5", "Grade 5", ["exh"]], ["school", "School & settings", ["school", "reviews", "settings", "coord", "basics"]]];
   function menu(){
     const side = document.querySelector(".side"); if(!side) return;
     let mainBox = side.querySelector(".ux-mainnav");
