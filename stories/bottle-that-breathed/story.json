@@ -175,6 +175,64 @@
      "label": "End of Chapter 1",
      "img": "img/ch1/p23.jpg"
     }
+   ],
+   "questions": [
+    {
+     "at": 248.85,
+     "title": "Every thought counts",
+     "q": "Why did Mr Khalid ask Faisal to write his doubtful comment on the wonder wall as a question?",
+     "options": [
+      "To keep Faisal busy so he would stop interrupting",
+      "So that every child's thinking, even doubt, becomes part of the inquiry and can be tested with evidence later",
+      "Because doubtful comments are not allowed in an inquiry classroom",
+      "To fill the wonder wall more quickly"
+     ],
+     "correct": 1,
+     "feedback": "Turning Faisal's doubt into a question kept him inside the inquiry. Nobody's thinking was wasted, and the class can come back to his question once they have evidence. In Chapter 6, Faisal answers it himself.",
+     "reflect": "How do you usually respond when a student doubts or dismisses your provocation? What could you write on your wonder wall instead?"
+    },
+    {
+     "at": 399.5,
+     "title": "Same objective, new reason",
+     "q": "In the maths lesson on converting units, what changed compared with Ms Sara's usual worksheet lesson?",
+     "options": [
+      "The objective was changed to fit the unit",
+      "Maths became a stand-alone lesson with no link to the unit",
+      "The objective stayed exactly the same, but the bottle and real ecosystem data gave the numbers a reason to exist",
+      "The students skipped practising conversions"
+     ],
+     "correct": 2,
+     "feedback": "Mr Khalid didn't change the National Curriculum objective or the scheme. Dana still converted 2.3 metres into 2,300 millimetres. The context made the answer meaningful: the rainforest gets twenty-three times as much rain as the desert.",
+     "reflect": "Choose one maths or English objective from your next unit. What context from the central idea could give it a real reason to exist?"
+    },
+    {
+     "at": 531.15,
+     "title": "Building the central idea",
+     "q": "How did the class meet the central idea in Week 1?",
+     "options": [
+      "Mr Khalid wrote it on the board on the first morning",
+      "Groups wrote their own big-idea sentence first; then the official central idea was revealed and matched to their words",
+      "It was only revealed at the end of the unit",
+      "Mr Khalid explained it in a short presentation"
+     ],
+     "correct": 1,
+     "feedback": "The students built the central idea before they read it, so when they saw the official wording they recognised their own thinking. Matching their words (needs something else, nothing can be taken away) to the official ones (interdependence, balance) made the idea theirs.",
+     "reflect": "When do you usually share the central idea with your class? What might change if your students built it first?"
+    },
+    {
+     "at": 617.0,
+     "title": "Opening a line of inquiry",
+     "q": "Where did Line of inquiry 1 come from?",
+     "options": [
+      "From the unit planner, introduced on the first day",
+      "From the students' own wonder wall questions, grouped by what they were about, then named as a line of inquiry with its concept (form)",
+      "From a test at the end of Week 1",
+      "From the science textbook"
+     ],
+     "correct": 1,
+     "feedback": "Mr Khalid asked which questions were about what an ecosystem is made of, grouped them, and only then pinned up the line of inquiry and the concept. The line grew out of the students' curiosity. Faisal's question stayed on the wall because it still needed more evidence.",
+     "reflect": "Look at the questions your students have asked so far. Which of them could open your first line of inquiry?"
+    }
    ]
   }
  ]

@@ -5,7 +5,7 @@
   const front=$('flipper').querySelector('.front .inner');
   const back=$('flipper').querySelector('.back .inner');
   const FLIP=1100, ZOOM=1.06;
-  let story, ch, cur=-1, flipping=false, opened=false, raf=0;
+  let story, ch, cur=-1, flipping=false, opened=false, raf=0, lastT=0, asking=false, qOn=true; const done=new Set();
 
   const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const sceneAt=t=>{let i=0;ch.scenes.forEach((s,k)=>{if(s.start<=t+0.05)i=k});return i};
@@ -53,6 +53,9 @@
   }
   function tick(){
     const t=audio.currentTime;
+    if(qOn&&!asking&&ch.questions){const k=ch.questions.findIndex((q,i)=>!done.has(i)&&lastT<q.at&&t>=q.at);
+      if(k>=0){lastT=t;audio.pause();audio.currentTime=ch.questions[k].at;ask(k);return}}
+    lastT=t;
     go(sceneAt(t),t,true);
     $('fill').style.width=(100*t/ch.duration)+'%';
     $('time').textContent=fmt(t)+' / '+fmt(ch.duration);
@@ -60,9 +63,39 @@
   }
   function seek(t){
     t=Math.min(Math.max(0,t),ch.duration-0.2);
-    audio.currentTime=t; cur=-1; const i=sceneAt(t); go(i,t,false);
+    audio.currentTime=t; lastT=t; cur=-1; const i=sceneAt(t); go(i,t,false);
     if(ch.scenes[i].type!=='cover'){opened=true;book.classList.remove('closed','open');book.classList.add('opened')}
     $('fill').style.width=(100*t/ch.duration)+'%'; $('time').textContent=fmt(t)+' / '+fmt(ch.duration);
+  }
+  const qKey=i=>'wn_story_'+(ch.n)+'_q'+i;
+  const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+  const escH=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function ask(k){
+    asking=true; const q=ch.questions[k], n=ch.questions.length;
+    const box=document.createElement('div'); box.className='qbox';
+    box.innerHTML=`<div class="qcard" role="dialog" aria-modal="true" aria-labelledby="qh">
+      <div class="qtag">Pause and think · ${k+1} of ${n}</div>
+      <h2 id="qh">${escH(q.title)}</h2>
+      <p class="qq">${escH(q.q)}</p>
+      <div class="qopts">${q.options.map((o,i)=>`<button class="qopt" data-i="${i}"><span class="ql">${'ABCD'[i]}</span><span>${escH(o)}</span></button>`).join('')}</div>
+      <div class="qfb" hidden></div>
+      <div class="qref" hidden><div class="qrh">Reflect</div><p>${escH(q.reflect)}</p>
+        <textarea rows="3" placeholder="Your thoughts (saved on this device only)">${escH(store.get(qKey(k)))}</textarea></div>
+      <div class="qact"><button class="qskip">Skip question</button><button class="qgo">Continue the story</button></div></div>`;
+    stage.appendChild(box);
+    const fb=box.querySelector('.qfb'), ref=box.querySelector('.qref'), go=box.querySelector('.qgo');
+    box.querySelectorAll('.qopt').forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i, ok=i===q.correct;
+      box.querySelectorAll('.qopt').forEach(x=>{x.disabled=true;const j=+x.dataset.i;if(j===q.correct)x.classList.add('right');else if(j===i)x.classList.add('wrong')});
+      fb.hidden=false; fb.className='qfb '+(ok?'ok':'no');
+      fb.innerHTML=`<b>${ok?'Yes, that\'s right.':'Not quite. The answer is '+'ABCD'[q.correct]+'.'}</b> ${escH(q.feedback)}`;
+      ref.hidden=false; box.querySelector('.qskip').hidden=true; go.classList.add('ready');
+      ref.querySelector('textarea').addEventListener('input',e=>store.set(qKey(k),e.target.value));
+      box.querySelector('.qcard').scrollTop=0; fb.scrollIntoView({block:'nearest'});
+    });
+    const close=()=>{done.add(k);asking=false;box.remove();play()};
+    go.onclick=close; box.querySelector('.qskip').onclick=close;
+    setTimeout(()=>box.querySelector('.qopt').focus(),50);
   }
   function play(){audio.play();}
   function pause(){audio.pause();}
@@ -71,6 +104,7 @@
   audio.addEventListener('ended',()=>{document.body.classList.remove('playing')});
 
   $('bigPlay').onclick=play;
+  $('qBtn').onclick=()=>{qOn=!qOn;$('qBtn').setAttribute('aria-pressed',qOn);$('qBtn').querySelector('span').textContent=qOn?'Questions on':'Questions off'};
   $('playBtn').onclick=()=>audio.paused?play():pause();
   $('nextBtn').onclick=()=>{const i=Math.min(ch.scenes.length-1,sceneAt(audio.currentTime)+1);seek(ch.scenes[i].start+0.05)};
   $('prevBtn').onclick=()=>{const t=audio.currentTime,i=sceneAt(t);const j=(t-ch.scenes[i].start>3||i===0)?i:i-1;seek(ch.scenes[j].start+0.05)};
@@ -85,6 +119,8 @@
     $('bigPlayText').textContent='Play '+ch.title.split(' · ')[0];
     const ticks=$('ticks'); ticks.innerHTML='';
     ch.scenes.forEach(s=>{if(s.start>0){const m=document.createElement('i');m.style.left=(100*s.start/ch.duration)+'%';ticks.appendChild(m)}});
+    (ch.questions||[]).forEach((q,i)=>{const m=document.createElement('b');m.title='Question '+(i+1);m.style.left=(100*q.at/ch.duration)+'%';ticks.appendChild(m)});
+    done.clear(); lastT=0; document.querySelectorAll('.qbox').forEach(b=>b.remove()); asking=false;
     ch.scenes.forEach(s=>{if(s.img){const im=new Image();im.src=s.img}}); // preload pages
     closeCover(); go(0,0,false);
     $('fill').style.width='0'; $('time').textContent='0:00 / '+fmt(ch.duration);
