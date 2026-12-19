@@ -51,7 +51,7 @@
       <div class="hint wn-soon">Coming soon: ${s.chapters.map((c, i) => s.ready.includes(i + 1) ? "" : `Chapter ${i + 1}, ${esc(c)}`).filter(Boolean).join(" · ")}</div>
       <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
     <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
-      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" target="_blank" rel="noopener" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`
+      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`
     + (stS.ch === 1 ? `<div class="card"><h3 style="margin:0 0 4px">Printable materials</h3><div class="hint">Print these before you run the workshop.</div>
       <div class="wn-pr">${[["chapter1-printables.pdf","PDF","Printables to cut out"],["chapter1-facilitator-guide.pdf","PDF","Facilitator guide"],["chapter1-workshop-pack.docx","Word","Whole workshop pack (editable)"]].map(([f,k,t]) => `<a class="btn ghost small" href="stories/${s.id}/printables/${f}" download>${k} · ${t}</a>`).join("")}</div></div>` : "");
   }
@@ -71,8 +71,14 @@
     const f = document.querySelector(".wn-player"); if(!f || e.source !== f.contentWindow) return;
     f.classList.add("sized"); f.style.height = h + "px";
   });
+  /* coming back from a story page (its Back button links to app.html#stories): open Stories,
+     and keep it open while WonderNest finishes signing in, unless the teacher clicks somewhere first */
   if(location.hash === "#stories"){
     history.replaceState(null, "", location.pathname + location.search);
+    const until = Date.now() + 6000; let moved = false;
+    document.addEventListener("click", e => { if(e.target.closest(".side .nav, #main")) moved = true; }, true);
+    const keep = render;
+    render = function(){ if(!moved && Date.now() < until && view !== "cpdstories"){ view = "cpdstories"; error = ""; } keep(); };
     setTimeout(() => { view = "cpdstories"; error = ""; render(); }, 0);
   }
 })();
