@@ -384,6 +384,26 @@
       }
      ]
     }
+   ],
+   "printables": [
+    {
+     "file": "printables/chapter1-printables.pdf",
+     "title": "Printables to cut out",
+     "desc": "Wonder wall headings, role cards, central idea envelope, objective cards, teacher reflection sheet and exit tickets (8 pages)",
+     "kind": "PDF"
+    },
+    {
+     "file": "printables/chapter1-facilitator-guide.pdf",
+     "title": "Facilitator guide",
+     "desc": "Outcomes, room set-up, materials checklist, 90-minute run sheet and the four activities (7 pages)",
+     "kind": "PDF"
+    },
+    {
+     "file": "printables/chapter1-workshop-pack.docx",
+     "title": "Whole workshop pack (editable)",
+     "desc": "The guide and the printables together, in Word, so you can change them",
+     "kind": "Word"
+    }
    ]
   }
  ]

@@ -159,6 +159,8 @@
     const ticks=$('ticks'); ticks.innerHTML='';
     ch.scenes.forEach(s=>{if(s.start>0){const m=document.createElement('i');m.style.left=(100*s.start/ch.duration)+'%';ticks.appendChild(m)}});
     drawStops();
+    const pl=$('plist'); pl.innerHTML=(ch.printables||[]).map(p=>`<a class="pitem" href="${p.file}" download><span class="pkind ${p.kind}">${p.kind}</span><span><b>${escH(p.title)}</b><span class="d">${escH(p.desc)}</span><span class="dl">Download</span></span></a>`).join('');
+    $('printables').hidden=!(ch.printables||[]).length;
     done.clear(); lastT=0; document.querySelectorAll('.qbox').forEach(b=>b.remove()); asking=false;
     ch.scenes.forEach(s=>{if(s.img){const im=new Image();im.src=s.img}}); // preload pages
     closeCover(); go(0,0,false);

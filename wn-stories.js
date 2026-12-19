@@ -24,6 +24,7 @@
   .wn-chips button:disabled{color:#9aa6b8;border-style:dashed;cursor:default;background:#f7f9fc}
   .wn-player{width:100%;aspect-ratio:16/10.4;border:0;border-radius:14px;display:block;background:#f6f8fb}
   .wn-open{display:inline-flex;margin-top:8px}
+  .wn-pr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   @media (max-width:700px){.wn-story{grid-template-columns:1fr}.wn-story .bk{max-width:140px}.wn-player{aspect-ratio:16/13}}`;
   document.head.appendChild(st);
 
@@ -47,7 +48,9 @@
       <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1, ok = s.ready.includes(n); return `<button class="${stS.ch === n ? "on" : ""}" ${ok ? `onclick="wnStoryCh(${n})"` : "disabled"} title="${esc(c)}">Chapter ${n}${ok ? "" : " · soon"}</button>`; }).join("")}</div>
       <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
     <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
-      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" target="_blank" rel="noopener" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`;
+      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" target="_blank" rel="noopener" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`
+    + (stS.ch === 1 ? `<div class="card"><h3 style="margin:0 0 4px">Printable materials</h3><div class="hint">Print these before you run the workshop.</div>
+      <div class="wn-pr">${[["chapter1-printables.pdf","PDF","Printables to cut out"],["chapter1-facilitator-guide.pdf","PDF","Facilitator guide"],["chapter1-workshop-pack.docx","Word","Whole workshop pack (editable)"]].map(([f,k,t]) => `<a class="btn ghost small" href="stories/${s.id}/printables/${f}" download>${k} · ${t}</a>`).join("")}</div></div>` : "");
   }
 
   const _render = render;
@@ -59,4 +62,8 @@
     document.querySelectorAll(".nav[data-view]").forEach(n => n.classList.toggle("on", n.dataset.view === "cpdstories"));
     if(window.wnIcons) window.wnIcons();
   };
+  if(location.hash === "#stories"){
+    history.replaceState(null, "", location.pathname + location.search);
+    setTimeout(() => { view = "cpdstories"; error = ""; render(); }, 0);
+  }
 })();

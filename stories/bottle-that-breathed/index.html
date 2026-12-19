@@ -10,8 +10,10 @@
 </head>
 <body>
   <header class="top">
+    <a class="back" href="../../app.html#stories" aria-label="Back to Stories in WonderNest"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Back</span></a>
     <a class="brand" href="/"><span class="w">Wonder</span><span class="n">Nest</span></a>
     <div class="crumb">Teacher CPD · Story</div>
+    <a class="toprint" href="#printables">Printable materials</a>
     <select id="chapterSelect" aria-label="Choose a chapter"></select>
   </header>
 
@@ -63,6 +65,7 @@
       <button id="fsBtn" class="ctl" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <p class="hint">Tap the arrows to move page by page. The timetable, wonder wall and Behind the scenes pages have no narration: press pause to read them for longer. The marks on the bar show where the story stops. Choose <b>Workshop mode</b> to run a CPD session: at each stop, the facilitator’s activity appears on screen with a timer.</p>
+    <section class="printables" id="printables" aria-labelledby="ph"><h2 id="ph">Printable materials</h2><p>Print these before you run the workshop.</p><div class="plist" id="plist"></div></section>
   </main>
 
   <audio id="audio" preload="auto"></audio>
