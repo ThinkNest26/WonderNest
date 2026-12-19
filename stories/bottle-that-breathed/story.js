@@ -72,6 +72,9 @@
     if(ch.scenes[i].type!=='cover'){opened=true;book.classList.remove('closed','open');book.classList.add('opened')}
     showT(t);
   }
+  const SESSION=(()=>{try{let s=sessionStorage.getItem('wn_vote_session');if(!s){s=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');sessionStorage.setItem('wn_vote_session',s)}return s}catch(e){return 'S'+Date.now().toString(36).toUpperCase()}})();
+  const voteURL=k=>new URL('vote.html?s='+SESSION+'&ch='+ch.n+'&q='+k,location.href).href;
+  const qrSVG=txt=>{try{const q=qrcode(0,'M');q.addData(txt);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}};
   const qKey=i=>'wn_story_'+(ch.n)+'_q'+i;
   const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
   const escH=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -80,10 +83,11 @@
     const q=ch.questions[k], n=ch.questions.length;
     const box=document.createElement('div'); box.className='qbox';
     box.innerHTML=`<div class="qcard" role="dialog" aria-modal="true" aria-labelledby="qh">
-      <div class="qtag">Pause and think · ${k+1} of ${n}</div>
+      <div class="qtop"><div><div class="qtag">Pause and think · ${k+1} of ${n}</div>
       <h2 id="qh">${escH(q.title)}</h2>
-      <p class="qq">${escH(q.q)}</p>
-      <div class="qopts">${q.options.map((o,i)=>`<button class="qopt" data-i="${i}"><span class="ql">${'ABCD'[i]}</span><span>${escH(o)}</span></button>`).join('')}</div>
+      <p class="qq">${escH(q.q)}</p></div>
+      ${window.WN_VOTE?`<div class="vpanel"><div class="vqr">${qrSVG(voteURL(k))}</div><div class="vhint">Scan to vote<br><span class="vcount">No votes yet</span></div></div>`:''}</div>
+      <div class="qopts">${q.options.map((o,i)=>`<button class="qopt" data-i="${i}"><span class="ql">${'ABCD'[i]}</span><span class="qt">${escH(o)}</span><span class="vbar" hidden><i></i><em></em></span></button>`).join('')}</div>
       <div class="qfb" hidden></div>
       <div class="qref" hidden><div class="qrh">Reflect</div><p>${escH(q.reflect)}</p>
         <textarea rows="3" placeholder="Your thoughts (saved on this device only)">${escH(store.get(qKey(k)))}</textarea></div>
@@ -99,7 +103,14 @@
       ref.querySelector('textarea').addEventListener('input',e=>store.set(qKey(k),e.target.value));
       box.querySelector('.qcard').scrollTop=0; fb.scrollIntoView({block:'nearest'});
     });
-    const close=()=>{box.remove();next()};
+    let vt=0;
+    if(window.WN_VOTE){const poll=()=>WN_VOTE.rpc('story_vote_counts',{p_session:SESSION,p_ch:ch.n,p_q:k}).then(rows=>{
+        const c=[0,0,0,0];(rows||[]).forEach(r=>{if(r.choice>=0&&r.choice<4)c[r.choice]=+r.n});const tot=c[0]+c[1]+c[2]+c[3];
+        box.querySelector('.vcount').textContent=tot?tot+(tot===1?' vote':' votes'):'No votes yet';
+        box.querySelectorAll('.qopt').forEach(b=>{const i=+b.dataset.i,vb=b.querySelector('.vbar');vb.hidden=!tot;if(tot){const p=Math.round(100*c[i]/tot);vb.querySelector('i').style.width=p+'%';vb.querySelector('em').textContent=c[i]+' · '+p+'%'}});
+      }).catch(()=>{});
+      poll(); vt=setInterval(poll,2500);}
+    const close=()=>{clearInterval(vt);box.remove();next()};
     go.onclick=close; box.querySelector('.qskip').onclick=close;
     setTimeout(()=>box.querySelector('.qopt').focus(),50);
   }
