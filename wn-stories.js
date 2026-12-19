@@ -1,0 +1,62 @@
+/* WonderNest: Stories (December 2026)
+   Adds a "Stories" button to the sidebar (under Resources). It opens a page where teachers can watch
+   the CPD storybooks, chapter by chapter, inside WonderNest. Nothing else in WonderNest is changed.
+   Remove the <script src="wn-stories.js"> line in app.html to switch it off. */
+(function(){
+  const STORIES = [{
+    id: "bottle-that-breathed",
+    title: "The Bottle That Breathed",
+    tag: "Grade 5 · Sharing the Planet · Teacher CPD",
+    blurb: "A story for teachers. It follows one Grade 5 class through one unit of inquiry, from a sealed bottle on the first morning to the Summative Assessment Task, told by Ms Sara, an experienced teacher who watches a colleague for six weeks.",
+    chapters: ["The Bottle That Breathed", "A Key to Everything", "The Day the Web Fell Apart", "Balloons and Bread", "Who Cleared the Mangroves?", "Restoring the Balance"],
+    ready: [1]
+  }];
+  const stS = { story: 0, ch: 1 };
+
+  const st = document.createElement("style");
+  st.textContent = `
+  .wn-story{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start}
+  .wn-story .bk{aspect-ratio:3/4;border-radius:4px 10px 10px 4px;background:#1F4A37;color:#D6B25C;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;font-family:Lora,Georgia,serif;font-weight:700;font-size:17px;line-height:1.2;box-shadow:inset 8px 0 12px rgba(0,0,0,.3),0 8px 18px rgba(20,40,30,.25);border:2px solid #D6B25C;outline:1px solid #D6B25C;outline-offset:-8px}
+  .wn-story h2{margin:0 0 4px}
+  .wn-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .wn-chips button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid #c9d8f3;background:#fff;color:#1f4fb0;cursor:pointer}
+  .wn-chips button.on{background:#1f4fb0;color:#fff;border-color:#1f4fb0}
+  .wn-chips button:disabled{color:#9aa6b8;border-style:dashed;cursor:default;background:#f7f9fc}
+  .wn-player{width:100%;aspect-ratio:16/10.4;border:0;border-radius:14px;display:block;background:#f6f8fb}
+  .wn-open{display:inline-flex;margin-top:8px}
+  @media (max-width:700px){.wn-story{grid-template-columns:1fr}.wn-story .bk{max-width:140px}.wn-player{aspect-ratio:16/13}}`;
+  document.head.appendChild(st);
+
+  /* sidebar button, under Teacher resources */
+  const side = document.querySelector(".side");
+  if(side){
+    const ref = side.querySelector('.nav[data-view="tres"]');
+    const b = document.createElement("button"); b.className = "nav"; b.dataset.view = "cpdstories"; b.textContent = "📖 Stories";
+    if(ref) ref.after(b); else side.appendChild(b);
+    b.addEventListener("click", () => { view = "cpdstories"; error = ""; render(); window.scrollTo(0, 0); });
+  }
+
+  window.wnStoryCh = function(n){ stS.ch = n; render(); };
+
+  function page(){
+    const s = STORIES[stS.story];
+    const src = `stories/${s.id}/?embed=1&ch=${stS.ch}`;
+    return `<div class="top"><div><div class="crumb">WonderNest</div><h1>📖 Stories</h1></div></div>
+    <div class="card"><div class="wn-story"><div class="bk">${esc(s.title)}</div>
+      <div><h2>${esc(s.title)}</h2><div class="hint">${esc(s.tag)}</div><p style="margin-top:10px">${esc(s.blurb)}</p>
+      <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1, ok = s.ready.includes(n); return `<button class="${stS.ch === n ? "on" : ""}" ${ok ? `onclick="wnStoryCh(${n})"` : "disabled"} title="${esc(c)}">Chapter ${n}${ok ? "" : " · soon"}</button>`; }).join("")}</div>
+      <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
+    <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
+      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a></div>`;
+  }
+
+  const _render = render;
+  render = function(){
+    _render();
+    if(view !== "cpdstories") return;
+    const m = $("#main"); if(!m) return;
+    m.innerHTML = page();
+    document.querySelectorAll(".nav[data-view]").forEach(n => n.classList.toggle("on", n.dataset.view === "cpdstories"));
+    if(window.wnIcons) window.wnIcons();
+  };
+})();

@@ -94,6 +94,8 @@
     for(let n=1;n<=6;n++){const o=document.createElement('option');const c=d.chapters.find(c=>c.n===n);
       o.value=c?d.chapters.indexOf(c):'';o.textContent=c?c.title:`Chapter ${n} · coming soon`;o.disabled=!c;sel.appendChild(o)}
     sel.onchange=()=>loadChapter(+sel.value);
-    book.classList.add('closed'); loadChapter(0);
+    const q=new URLSearchParams(location.search); if(q.get('embed'))document.body.classList.add('embed');
+    let k=d.chapters.findIndex(c=>c.n===+(q.get('ch')||1)); if(k<0)k=0; sel.value=k;
+    book.classList.add('closed'); loadChapter(k);
   });
 })();

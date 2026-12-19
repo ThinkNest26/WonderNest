@@ -87,3 +87,9 @@ main{max-width:1240px;margin:0 auto;padding:22px 18px 40px}
 .time{font-variant-numeric:tabular-nums;color:#4A5568;font-size:14px;min-width:96px;text-align:right}
 .hint{color:#6B7689;font-size:14px;margin-top:10px}
 @media (max-width:640px){.top{padding:10px 12px}.crumb{display:none}.controls{gap:6px;padding:8px}.time{min-width:auto;font-size:12px}.ctl{width:36px;height:36px}.big-play{font-size:15px}}
+
+/* inside WonderNest: hide this page's own header */
+body.embed{background:transparent}
+body.embed .top{display:none}
+body.embed main{padding:0;max-width:none}
+body.embed .hint{margin-bottom:0}
