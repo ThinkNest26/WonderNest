@@ -43,7 +43,7 @@
 
   function page(){
     const s = STORIES[stS.story];
-    const src = `stories/${s.id}/?embed=1&ch=${stS.ch}`;
+    const src = `stories/${s.id}/?embed=1&ch=${stS.ch}&v=20261219b`;
     return `<div class="top"><div><div class="crumb">WonderNest</div><h1>📖 Stories</h1></div></div>
     <div class="card"><div class="wn-story"><div class="bk">${esc(s.title)}</div>
       <div><h2>${esc(s.title)}</h2><div class="hint">${esc(s.tag)}</div><p style="margin-top:10px">${esc(s.blurb)}</p>

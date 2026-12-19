@@ -184,7 +184,7 @@
     closeCover(); go(0,0,false);
     $('bar').setAttribute('aria-valuemax',Math.floor(ch.duration)); showT(0);
   }
-  fetch('story.json').then(r=>r.json()).then(d=>{
+  fetch('story.json?v=20261219b').then(r=>r.json()).then(d=>{
     story=d; const sel=$('chapterSelect');
     for(let n=1;n<=6;n++){const o=document.createElement('option');const c=d.chapters.find(c=>c.n===n);
       o.value=c?d.chapters.indexOf(c):'';o.textContent=c?c.title:`Chapter ${n} · coming soon`;o.disabled=!c;sel.appendChild(o)}

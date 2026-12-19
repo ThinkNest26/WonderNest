@@ -31,7 +31,7 @@
 <body>
   <header class="top"><div class="brand"><span class="w">Wonder</span><span class="n">Nest</span></div><div class="crumb">Teacher CPD · Vote</div></header>
   <main id="app"><p class="small">Loading the question…</p></main>
-<script src="vote-config.js"></script>
+<script src="vote-config.js?v=20261219b"></script>
 <script>
 (function(){
   const P = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@
 
   if(!/^[A-Z0-9]{4,16}$/.test(s) || isNaN(k)){ app.innerHTML = `<p class="msg err">This voting link is not complete. Please scan the QR code on the screen again.</p>`; return; }
 
-  fetch("story.json").then(r => r.json()).then(d => {
+  fetch("story.json?v=20261219b").then(r => r.json()).then(d => {
     const ch = d.chapters.find(c => c.n === chN), q = ch && ch.questions && ch.questions[k];
     if(!q){ app.innerHTML = `<p class="msg err">We couldn't find this question. Please scan the QR code on the screen again.</p>`; return; }
     app.innerHTML = `<div class="tag">${esc(ch.title.split(" · ")[1] || ch.title)} · Question ${k + 1}</div>
