@@ -22,6 +22,8 @@
   .wn-chips button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid #c9d8f3;background:#fff;color:#1f4fb0;cursor:pointer}
   .wn-chips button.on{background:#1f4fb0;color:#fff;border-color:#1f4fb0}
   .wn-chips button:disabled{color:#9aa6b8;border-style:dashed;cursor:default;background:#f7f9fc}
+  .wn-soon{margin-top:6px;font-size:13px}
+  .wn-player.sized{aspect-ratio:auto}
   .wn-player{width:100%;aspect-ratio:16/10.4;border:0;border-radius:14px;display:block;background:#f6f8fb}
   .wn-open{display:inline-flex;margin-top:8px}
   .wn-pr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -45,7 +47,8 @@
     return `<div class="top"><div><div class="crumb">WonderNest</div><h1>📖 Stories</h1></div></div>
     <div class="card"><div class="wn-story"><div class="bk">${esc(s.title)}</div>
       <div><h2>${esc(s.title)}</h2><div class="hint">${esc(s.tag)}</div><p style="margin-top:10px">${esc(s.blurb)}</p>
-      <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1, ok = s.ready.includes(n); return `<button class="${stS.ch === n ? "on" : ""}" ${ok ? `onclick="wnStoryCh(${n})"` : "disabled"} title="${esc(c)}">Chapter ${n}${ok ? "" : " · soon"}</button>`; }).join("")}</div>
+      <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1; return s.ready.includes(n) ? `<button class="${stS.ch === n ? "on" : ""}" onclick="wnStoryCh(${n})" title="${esc(c)}">Chapter ${n}</button>` : ""; }).join("")}</div>
+      <div class="hint wn-soon">Coming soon: ${s.chapters.map((c, i) => s.ready.includes(i + 1) ? "" : `Chapter ${i + 1}, ${esc(c)}`).filter(Boolean).join(" · ")}</div>
       <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
     <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
       <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" target="_blank" rel="noopener" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`
@@ -62,6 +65,12 @@
     document.querySelectorAll(".nav[data-view]").forEach(n => n.classList.toggle("on", n.dataset.view === "cpdstories"));
     if(window.wnIcons) window.wnIcons();
   };
+  /* the story player tells us its height, so nothing is cut off */
+  window.addEventListener("message", e => {
+    const h = e.data && e.data.wnStoryHeight; if(!h) return;
+    const f = document.querySelector(".wn-player"); if(!f || e.source !== f.contentWindow) return;
+    f.classList.add("sized"); f.style.height = h + "px";
+  });
   if(location.hash === "#stories"){
     history.replaceState(null, "", location.pathname + location.search);
     setTimeout(() => { view = "cpdstories"; error = ""; render(); }, 0);
