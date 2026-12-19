@@ -1,0 +1,89 @@
+:root{
+  --blue:#2B6CB0; --blue-d:#1E4E85; --yellow:#F2B705;
+  --desk1:#35553f; --desk2:#1c3326; --paper:#F7EFDD; --gold:#D6B25C; --cloth:#1F4A37;
+  --flip:1.1s;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',Arial,sans-serif;background:#F6F8FB;color:#1d2433;min-height:100vh}
+.top{display:flex;align-items:center;gap:16px;padding:14px 24px;background:#fff;border-bottom:1px solid #E3E8F0}
+.brand{text-decoration:none;font-weight:800;font-size:24px;letter-spacing:.2px}
+.brand .w{color:var(--blue)} .brand .n{color:var(--yellow)}
+.crumb{color:#6B7689;font-size:15px;flex:1}
+#chapterSelect{font:inherit;font-size:15px;padding:8px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#1d2433}
+main{max-width:1240px;margin:0 auto;padding:22px 18px 40px}
+
+/* stage = the desk */
+.stage{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,var(--desk1),var(--desk2) 75%);box-shadow:0 10px 30px rgba(20,40,30,.18)}
+.stage:fullscreen{border-radius:0;width:100vw;height:100vh;aspect-ratio:auto;display:flex;align-items:center;justify-content:center}
+.stage:fullscreen .book{width:min(88vw,calc(88vh*1.81))}
+
+/* book geometry */
+.book{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:88.5%;aspect-ratio:1.81/1;perspective:2600px}
+.pages{position:absolute;inset:0;background:var(--paper);border-radius:4px 4px 6px 6px;
+  box-shadow:0 0 0 1px #E6DCC4,3px 4px 0 -1px #EDE3CC,6px 8px 0 -2px #E2D6BA,-3px 4px 0 -1px #EDE3CC,-6px 8px 0 -2px #E2D6BA,0 22px 40px rgba(0,0,0,.35)}
+.spread{position:absolute;inset:0;overflow:hidden;border-radius:4px}
+.pic,.inner{position:absolute;inset:4.2%;background-size:cover;background-position:center;
+  -webkit-mask-image:radial-gradient(ellipse 72% 75% at 50% 50%,#000 78%,transparent 100%);
+  mask-image:radial-gradient(ellipse 72% 75% at 50% 50%,#000 78%,transparent 100%);
+  filter:saturate(.97) contrast(.98)}
+.pic.zin{animation:zin var(--dur,30s) linear forwards}
+.pic.zout{animation:zout var(--dur,30s) linear forwards}
+@keyframes zin{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes zout{from{transform:scale(1.06)}to{transform:scale(1)}}
+.gutter{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.06) 0,rgba(0,0,0,0) 4%,rgba(0,0,0,0) 44%,rgba(0,0,0,.10) 48.2%,rgba(0,0,0,.30) 50%,rgba(0,0,0,.10) 51.8%,rgba(0,0,0,0) 56%,rgba(0,0,0,0) 96%,rgba(0,0,0,.06) 100%)}
+
+/* flip layers */
+.half-old,.flipper{position:absolute;top:0;bottom:0;width:50%;display:none}
+.half-old{left:0;overflow:hidden;background:var(--paper)}
+.flipper{left:50%;transform-origin:0 50%;transform-style:preserve-3d}
+.face{position:absolute;inset:0;overflow:hidden;background:var(--paper);backface-visibility:hidden}
+.face.back{transform:rotateY(180deg)}
+/* each half shows half of a full-spread picture: inner is twice as wide */
+.half-old .inner,.face .inner{inset:auto;top:4.2%;bottom:4.2%;width:183.2%}
+.half-old .inner,.face.back .inner{left:8.4%}
+.face.front .inner{right:8.4%}
+.face::after,.half-old::after{content:"";position:absolute;inset:0;pointer-events:none}
+.face.front::after{background:linear-gradient(90deg,rgba(0,0,0,.30),rgba(0,0,0,0) 8%)}
+.face.back::after,.half-old::after{background:linear-gradient(270deg,rgba(0,0,0,.30),rgba(0,0,0,0) 8%)}
+.flipping .flipper{display:block;animation:turn var(--flip) cubic-bezier(.45,.05,.35,1) forwards}
+.flipping .half-old{display:block}
+@keyframes turn{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.flipper .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+
+/* cover (closed book = right half) */
+.cover{position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:0 50%;transform-style:preserve-3d;z-index:5;transition:transform var(--flip) cubic-bezier(.45,.05,.35,1)}
+.cover-face,.cover-back{position:absolute;inset:-1.2% -1.6% -1.2% 0;border-radius:2px 8px 8px 2px;backface-visibility:hidden}
+.cover-face{background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px),var(--cloth);
+  box-shadow:inset 10px 0 18px rgba(0,0,0,.35),0 18px 34px rgba(0,0,0,.35);display:flex;padding:5%}
+.cover-back{transform:rotateY(180deg);background:var(--cloth)}
+.cover-border{flex:1;border:3px solid var(--gold);outline:1px solid var(--gold);outline-offset:-10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--gold);padding:6%}
+.cover h1{font-family:'Lora',Georgia,serif;font-weight:700;font-size:clamp(20px,4.4vw,54px);line-height:1.12}
+.cover .rule{width:30%;height:2px;background:var(--gold);margin:6% 0}
+.cover p{font-family:'Lora',Georgia,serif;color:#E9E0C8;font-size:clamp(10px,1.5vw,18px);line-height:1.5}
+.cover-foot{margin-top:auto;font-size:clamp(8px,1.1vw,13px);letter-spacing:2px;font-weight:700;text-transform:uppercase}
+.closed .pages{visibility:hidden}
+.open .cover{transform:rotateY(-180deg)}
+.opened .cover{display:none}
+
+/* big play */
+.big-play{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+  font:700 17px 'Nunito',sans-serif;color:#fff;background:var(--blue);border:0;border-radius:40px;padding:12px 26px 12px 18px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25);z-index:10}
+.big-play svg{width:24px;height:24px;fill:#fff}
+.big-play:hover{background:var(--blue-d)}
+.playing .big-play{display:none}
+
+/* controls */
+.controls{display:flex;align-items:center;gap:10px;margin-top:14px;background:#fff;border:1px solid #E3E8F0;border-radius:14px;padding:10px 14px}
+.ctl{width:40px;height:40px;border-radius:10px;border:1px solid #E3E8F0;background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ctl:hover{background:#F1F5FB}
+.ctl svg{width:20px;height:20px;fill:none;stroke:#1d2433;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#playBtn svg{fill:var(--blue);stroke:none}
+#playBtn .i-pause{display:none} .playing #playBtn .i-pause{display:block} .playing #playBtn .i-play{display:none}
+.bar{position:relative;flex:1;height:10px;background:#E8EDF5;border-radius:6px;cursor:pointer}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:6px;width:0}
+.ticks i{position:absolute;top:-2px;width:2px;height:14px;background:rgba(30,78,133,.25)}
+.time{font-variant-numeric:tabular-nums;color:#4A5568;font-size:14px;min-width:96px;text-align:right}
+.hint{color:#6B7689;font-size:14px;margin-top:10px}
+@media (max-width:640px){.top{padding:10px 12px}.crumb{display:none}.controls{gap:6px;padding:8px}.time{min-width:auto;font-size:12px}.ctl{width:36px;height:36px}.big-play{font-size:15px}}

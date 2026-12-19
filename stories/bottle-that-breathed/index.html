@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bottle That Breathed · WonderNest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="story.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="w">Wonder</span><span class="n">Nest</span></a>
+    <div class="crumb">Teacher CPD · Story</div>
+    <select id="chapterSelect" aria-label="Choose a chapter"></select>
+  </header>
+
+  <main>
+    <div class="stage" id="stage">
+      <div class="book" id="book">
+        <div class="pages">
+          <div class="spread" id="spread">
+            <div class="pic" id="pic"></div>
+            <div class="gutter"></div>
+          </div>
+          <div class="half-old" id="oldLeft"><div class="inner"></div></div>
+          <div class="flipper" id="flipper">
+            <div class="face front"><div class="inner"></div></div>
+            <div class="face back"><div class="inner"></div></div>
+          </div>
+        </div>
+        <div class="cover" id="cover">
+          <div class="cover-face">
+            <div class="cover-border">
+              <h1>The Bottle<br>That Breathed</h1>
+              <div class="rule"></div>
+              <p>A Grade 5 story of one sealed bottle<br>and six weeks of connected learning</p>
+              <div class="cover-foot">Ajman Academy · Teacher CPD</div>
+            </div>
+          </div>
+          <div class="cover-back"></div>
+        </div>
+      </div>
+      <button class="big-play" id="bigPlay" aria-label="Play the story">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <span id="bigPlayText">Play Chapter 1</span>
+      </button>
+    </div>
+
+    <div class="controls">
+      <button id="playBtn" class="ctl" aria-label="Play or pause">
+        <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      </button>
+      <button id="prevBtn" class="ctl" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="nextBtn" class="ctl" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="bar" id="bar"><div class="fill" id="fill"></div><div class="ticks" id="ticks"></div></div>
+      <div class="time" id="time">0:00 / 0:00</div>
+      <button id="fsBtn" class="ctl" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <p class="hint">Tap the arrows to move page by page. The timetable, wonder wall and Behind the scenes pages have no narration: press pause to read them for longer.</p>
+  </main>
+
+  <audio id="audio" preload="auto"></audio>
+  <script src="story.js"></script>
+</body>
+</html>

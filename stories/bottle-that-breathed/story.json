@@ -1,0 +1,181 @@
+{
+ "title": "The Bottle That Breathed",
+ "chapters": [
+  {
+   "n": 1,
+   "title": "Chapter 1 · The Bottle That Breathed",
+   "week": "Week 1 · Tuning in",
+   "audio": "audio/chapter1.mp3",
+   "duration": 621.1,
+   "scenes": [
+    {
+     "start": 0,
+     "end": 8.9,
+     "type": "cover",
+     "label": "Title: cover illustration"
+    },
+    {
+     "start": 8.9,
+     "end": 45.2,
+     "type": "page",
+     "label": "Cover illustration",
+     "img": "img/ch1/p01.jpg"
+    },
+    {
+     "start": 45.2,
+     "end": 63.0,
+     "type": "page",
+     "label": "Cover illustration",
+     "img": "img/ch1/p02.jpg"
+    },
+    {
+     "start": 63.0,
+     "end": 108.2,
+     "type": "page",
+     "label": "Meet the class illustration",
+     "img": "img/ch1/p03.jpg"
+    },
+    {
+     "start": 108.2,
+     "end": 117.9,
+     "type": "card",
+     "label": "Chapter card with Week 1 unit tracker",
+     "img": "img/ch1/p04.jpg"
+    },
+    {
+     "start": 117.9,
+     "end": 155.5,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p05.jpg"
+    },
+    {
+     "start": 155.5,
+     "end": 197.8,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p06.jpg"
+    },
+    {
+     "start": 197.8,
+     "end": 241.7,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p07.jpg"
+    },
+    {
+     "start": 241.7,
+     "end": 249.8,
+     "type": "card",
+     "label": "Ms Sara’s notebook card",
+     "img": "img/ch1/p08.jpg"
+    },
+    {
+     "start": 249.8,
+     "end": 288.5,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p09.jpg"
+    },
+    {
+     "start": 288.5,
+     "end": 325.7,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p10.jpg"
+    },
+    {
+     "start": 325.7,
+     "end": 358.2,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p11.jpg"
+    },
+    {
+     "start": 358.2,
+     "end": 394.4,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p12.jpg"
+    },
+    {
+     "start": 394.4,
+     "end": 401.5,
+     "type": "card",
+     "label": "Ms Sara’s notebook card",
+     "img": "img/ch1/p13.jpg"
+    },
+    {
+     "start": 401.5,
+     "end": 415.5,
+     "type": "card",
+     "label": "Timetable: a day in Week 1 (pause to read, no narration)",
+     "img": "img/ch1/p14.jpg"
+    },
+    {
+     "start": 415.5,
+     "end": 450.7,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p15.jpg"
+    },
+    {
+     "start": 450.7,
+     "end": 492.6,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p16.jpg"
+    },
+    {
+     "start": 492.6,
+     "end": 519.8,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p17.jpg"
+    },
+    {
+     "start": 519.8,
+     "end": 530.2,
+     "type": "card",
+     "label": "Ms Sara’s notebook card",
+     "img": "img/ch1/p18.jpg"
+    },
+    {
+     "start": 530.2,
+     "end": 567.6,
+     "type": "page",
+     "label": "Building the central idea",
+     "img": "img/ch1/p19.jpg"
+    },
+    {
+     "start": 567.6,
+     "end": 580.1,
+     "type": "page",
+     "label": "Week 1 illustration",
+     "img": "img/ch1/p20.jpg"
+    },
+    {
+     "start": 580.1,
+     "end": 594.1,
+     "type": "card",
+     "label": "Wonder wall, end of Week 1 (pause to read, no narration)",
+     "img": "img/ch1/p21.jpg"
+    },
+    {
+     "start": 594.1,
+     "end": 616.1,
+     "type": "card",
+     "label": "Behind the scenes: Week 1 (pause to read, no narration)",
+     "img": "img/ch1/p22.jpg"
+    },
+    {
+     "start": 616.1,
+     "end": 621.1,
+     "type": "card",
+     "label": "End of Chapter 1",
+     "img": "img/ch1/p23.jpg"
+    }
+   ]
+  }
+ ]
+}
