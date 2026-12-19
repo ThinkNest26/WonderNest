@@ -5,7 +5,8 @@
   const front=$('flipper').querySelector('.front .inner');
   const back=$('flipper').querySelector('.back .inner');
   const FLIP=1100, ZOOM=1.06;
-  let story, ch, cur=-1, flipping=false, opened=false, raf=0, lastT=0, asking=false, qOn=true; const done=new Set();
+  let story, ch, cur=-1, flipping=false, opened=false, raf=0, lastT=0, asking=false, mode='questions'; const done=new Set();
+  const stops=()=>mode==='off'?[]:mode==='workshop'?(ch.workshop||[]):(ch.questions||[]).map((q,k)=>({at:q.at,steps:[{type:'question',k}]}));
 
   const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const sceneAt=t=>{let i=0;ch.scenes.forEach((s,k)=>{if(s.start<=t+0.05)i=k});return i};
@@ -53,8 +54,8 @@
   }
   function tick(){
     const t=audio.currentTime;
-    if(qOn&&!asking&&ch.questions){const k=ch.questions.findIndex((q,i)=>!done.has(i)&&lastT<q.at&&t>=q.at);
-      if(k>=0){lastT=t;audio.pause();audio.currentTime=ch.questions[k].at;ask(k);return}}
+    if(!asking){const S=stops(),k=S.findIndex((q,i)=>!done.has(i)&&lastT<q.at&&t>=q.at);
+      if(k>=0){lastT=t;audio.pause();audio.currentTime=S[k].at;runStop(k,S[k]);return}}
     lastT=t;
     go(sceneAt(t),t,true);
     $('fill').style.width=(100*t/ch.duration)+'%';
@@ -70,8 +71,9 @@
   const qKey=i=>'wn_story_'+(ch.n)+'_q'+i;
   const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
   const escH=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function ask(k){
-    asking=true; const q=ch.questions[k], n=ch.questions.length;
+  function runStop(i,st){asking=true;let j=0;const nx=()=>{if(j<st.steps.length){const sp=st.steps[j++];sp.type==='question'?ask(sp.k,nx,j<st.steps.length):activity(sp,nx,j<st.steps.length)}else{done.add(i);asking=false;play()}};nx()}
+  function ask(k,next,more){
+    const q=ch.questions[k], n=ch.questions.length;
     const box=document.createElement('div'); box.className='qbox';
     box.innerHTML=`<div class="qcard" role="dialog" aria-modal="true" aria-labelledby="qh">
       <div class="qtag">Pause and think · ${k+1} of ${n}</div>
@@ -81,7 +83,7 @@
       <div class="qfb" hidden></div>
       <div class="qref" hidden><div class="qrh">Reflect</div><p>${escH(q.reflect)}</p>
         <textarea rows="3" placeholder="Your thoughts (saved on this device only)">${escH(store.get(qKey(k)))}</textarea></div>
-      <div class="qact"><button class="qskip">Skip question</button><button class="qgo">Continue the story</button></div></div>`;
+      <div class="qact"><button class="qskip">Skip question</button><button class="qgo">${more?'Next: the activity':'Continue the story'}</button></div></div>`;
     stage.appendChild(box);
     const fb=box.querySelector('.qfb'), ref=box.querySelector('.qref'), go=box.querySelector('.qgo');
     box.querySelectorAll('.qopt').forEach(b=>b.onclick=()=>{
@@ -93,9 +95,31 @@
       ref.querySelector('textarea').addEventListener('input',e=>store.set(qKey(k),e.target.value));
       box.querySelector('.qcard').scrollTop=0; fb.scrollIntoView({block:'nearest'});
     });
-    const close=()=>{done.add(k);asking=false;box.remove();play()};
+    const close=()=>{box.remove();next()};
     go.onclick=close; box.querySelector('.qskip').onclick=close;
     setTimeout(()=>box.querySelector('.qopt').focus(),50);
+  }
+  function activity(a,next,more){
+    const box=document.createElement('div'); box.className='qbox ws';
+    const li=x=>`<li>${escH(x)}</li>`;
+    box.innerHTML=`<div class="qcard wcard" role="dialog" aria-modal="true" aria-labelledby="wh">
+      <div class="whead"><div><div class="qtag wtag">Workshop · ${escH(a.tag)} · ${a.mins} min</div><h2 id="wh">${escH(a.title)}</h2></div>
+        <div class="timer"><div class="tnum" aria-live="off">${a.mins}:00</div><div class="tbtns"><button class="tgo">Start timer</button><button class="tplus" aria-label="Add one minute">+1 min</button></div></div></div>
+      <p class="why">${escH(a.why)}</p>
+      <ol class="wsteps">${a.steps.map(li).join('')}</ol>
+      ${a.reveal?`<div class="reveal"><button class="rbtn">Reveal the central idea</button><p class="rtext" hidden>${escH(a.reveal)}</p></div>`:''}
+      ${a.say&&a.say.length?`<div class="say"><div class="qrh">Say this</div>${a.say.map(x=>`<p>${escH(x)}</p>`).join('')}</div>`:''}
+      ${a.link?`<div class="wlink"><b>Connect it to the story:</b> ${escH(a.link)}</div>`:''}
+      <div class="qact"><button class="qgo ready">${more?'Next: the question':'Continue the story'}</button></div></div>`;
+    stage.appendChild(box);
+    let left=a.mins*60, iv=0; const num=box.querySelector('.tnum'), tg=box.querySelector('.tgo');
+    const draw=()=>{num.textContent=fmt(left);num.classList.toggle('up',left<=0)};
+    const stopT=()=>{clearInterval(iv);iv=0;tg.textContent='Start timer'};
+    tg.onclick=()=>{if(iv){stopT();tg.textContent='Resume'}else{tg.textContent='Pause timer';iv=setInterval(()=>{left=Math.max(0,left-1);draw();if(!left)stopT()},1000)}};
+    box.querySelector('.tplus').onclick=()=>{left+=60;draw()};
+    const rb=box.querySelector('.rbtn'); if(rb)rb.onclick=()=>{rb.hidden=true;box.querySelector('.rtext').hidden=false};
+    box.querySelector('.qgo').onclick=()=>{clearInterval(iv);box.remove();next()};
+    setTimeout(()=>tg.focus(),50);
   }
   function play(){audio.play();}
   function pause(){audio.pause();}
@@ -104,7 +128,8 @@
   audio.addEventListener('ended',()=>{document.body.classList.remove('playing')});
 
   $('bigPlay').onclick=play;
-  $('qBtn').onclick=()=>{qOn=!qOn;$('qBtn').setAttribute('aria-pressed',qOn);$('qBtn').querySelector('span').textContent=qOn?'Questions on':'Questions off'};
+  const setMode=m=>{mode=m;$('modeSel').value=m;done.clear();lastT=audio.currentTime;drawStops();document.body.classList.toggle('wsmode',m==='workshop')};
+  $('modeSel').onchange=e=>setMode(e.target.value);
   $('playBtn').onclick=()=>audio.paused?play():pause();
   $('nextBtn').onclick=()=>{const i=Math.min(ch.scenes.length-1,sceneAt(audio.currentTime)+1);seek(ch.scenes[i].start+0.05)};
   $('prevBtn').onclick=()=>{const t=audio.currentTime,i=sceneAt(t);const j=(t-ch.scenes[i].start>3||i===0)?i:i-1;seek(ch.scenes[j].start+0.05)};
@@ -113,13 +138,17 @@
   document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();audio.paused?play():pause()}
     if(e.code==='ArrowRight')$('nextBtn').click(); if(e.code==='ArrowLeft')$('prevBtn').click()});
 
+  function drawStops(){
+    const ticks=$('ticks'); ticks.querySelectorAll('b').forEach(b=>b.remove());
+    stops().forEach(st=>{const m=document.createElement('b');m.title=st.steps.map(x=>x.type==='question'?'Question '+(x.k+1):x.tag).join(' + ');m.style.left=(100*st.at/ch.duration)+'%';ticks.appendChild(m)});
+  }
   function loadChapter(k){
     ch=story.chapters[k]; cur=-1; pause();
     audio.src=ch.audio; audio.currentTime=0;
     $('bigPlayText').textContent='Play '+ch.title.split(' · ')[0];
     const ticks=$('ticks'); ticks.innerHTML='';
     ch.scenes.forEach(s=>{if(s.start>0){const m=document.createElement('i');m.style.left=(100*s.start/ch.duration)+'%';ticks.appendChild(m)}});
-    (ch.questions||[]).forEach((q,i)=>{const m=document.createElement('b');m.title='Question '+(i+1);m.style.left=(100*q.at/ch.duration)+'%';ticks.appendChild(m)});
+    drawStops();
     done.clear(); lastT=0; document.querySelectorAll('.qbox').forEach(b=>b.remove()); asking=false;
     ch.scenes.forEach(s=>{if(s.img){const im=new Image();im.src=s.img}}); // preload pages
     closeCover(); go(0,0,false);
@@ -131,7 +160,8 @@
       o.value=c?d.chapters.indexOf(c):'';o.textContent=c?c.title:`Chapter ${n} · coming soon`;o.disabled=!c;sel.appendChild(o)}
     sel.onchange=()=>loadChapter(+sel.value);
     const q=new URLSearchParams(location.search); if(q.get('embed'))document.body.classList.add('embed');
+    if(q.get('mode'))mode=q.get('mode');
     let k=d.chapters.findIndex(c=>c.n===+(q.get('ch')||1)); if(k<0)k=0; sel.value=k;
-    book.classList.add('closed'); loadChapter(k);
+    book.classList.add('closed'); loadChapter(k); setMode(mode);
   });
 })();

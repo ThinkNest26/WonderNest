@@ -233,6 +233,157 @@
      "feedback": "Mr Khalid asked which questions were about what an ecosystem is made of, grouped them, and only then pinned up the line of inquiry and the concept. The line grew out of the students' curiosity. Faisal's question stayed on the wall because it still needed more evidence.",
      "reflect": "Look at the questions your students have asked so far. Which of them could open your first line of inquiry?"
     }
+   ],
+   "workshop": [
+    {
+     "at": 248.85,
+     "steps": [
+      {
+       "type": "activity",
+       "tag": "Activity 1",
+       "mins": 12,
+       "title": "Wonder like the class",
+       "why": "Teachers feel what it is like when a provocation comes first and every question counts, including doubt.",
+       "steps": [
+        "Each teacher writes at least three wonders about the bottle, one per sticky note.",
+        "The teacher with the Faisal card must also write at least one doubt, for example \"It’s just a jar of plants.\"",
+        "Everyone posts their notes under WE WONDER…",
+        "Read a few aloud. When you reach a doubt, say \"Write that down too. As a question.\" The writer turns it into a question and moves it to the PARKING LOT.",
+        "Ask: \"Which questions can only be answered by investigating? Which surprised you?\""
+       ],
+       "say": [
+        "\"Nobody’s thinking is wasted here.\"",
+        "\"Don’t answer them yet. Questions first, answers later.\""
+       ],
+       "link": "Mr Khalid did exactly this with Faisal’s doubt. In Chapter 6, Faisal answers his own question with evidence."
+      },
+      {
+       "type": "question",
+       "k": 0
+      }
+     ]
+    },
+    {
+     "at": 399.5,
+     "steps": [
+      {
+       "type": "activity",
+       "tag": "Activity 2",
+       "mins": 12,
+       "title": "Same objective, new reason",
+       "why": "Teachers see that linking a subject to the unit does not mean changing the objective. The context gives the skill a reason.",
+       "steps": [
+        "Give each team one objective card. Use the grade the team teaches most, or mix them.",
+        "Read the objective aloud. It must stay exactly the same.",
+        "Using the bottle or any ecosystem, plan the first five minutes of the lesson: the question you would ask, and the numbers students would work with. Write it on A3.",
+        "Each team shares its opener in one minute.",
+        "Check together: \"Does the objective stay the same? Would students still practise the skill?\" Then vote on Question 2."
+       ],
+       "say": [
+        "\"We are not changing the scheme. We are giving the numbers a reason to exist.\""
+       ],
+       "link": "Dana still converted 2.3 metres into 2,300 millimetres. Now the answer meant something: the rainforest gets twenty-three times as much rain as the desert."
+      },
+      {
+       "type": "question",
+       "k": 1
+      }
+     ]
+    },
+    {
+     "at": 415.4,
+     "steps": [
+      {
+       "type": "activity",
+       "tag": "Activity 3",
+       "mins": 15,
+       "title": "Build the central idea",
+       "why": "Teachers experience building a central idea before reading it, so the official wording feels like their own thinking.",
+       "steps": [
+        "Each team writes one sentence on A3: \"Why is the bottle still alive? Write the big idea behind it.\" Not a fact.",
+        "Walk round and push: \"That’s true. But why does it matter? What would happen if one part were missing?\"",
+        "Teams post their sentences on the Central idea board.",
+        "Open the envelope and read the central idea aloud.",
+        "Teams draw arrows from their words to the official words, using the three word cards: interdependence, living and non-living elements, balance.",
+        "Write a staff version together, in plain words, under the official one."
+       ],
+       "say": [
+        "\"Which of your words match the official ones?\"",
+        "\"Notice: you recognised it, because you built it first.\""
+       ],
+       "reveal": "An inquiry into how the interdependence of living and non-living elements maintains the balance of ecosystems.",
+       "link": "Next, watch how Mr Khalid’s class did the same thing, and compare it with your process."
+      }
+     ]
+    },
+    {
+     "at": 531.15,
+     "steps": [
+      {
+       "type": "question",
+       "k": 2
+      },
+      {
+       "type": "activity",
+       "tag": "Activity 4",
+       "mins": 8,
+       "title": "Open a line of inquiry",
+       "why": "Teachers see that a line of inquiry can grow out of students’ questions, and how the specified concept names the lens.",
+       "steps": [
+        "Everyone stands at the wonder wall.",
+        "Ask: \"Which of these questions are about what an ecosystem is made of?\" Teams move those notes together.",
+        "Pin up the card Line of inquiry 1: The components of various ecosystems above them, then the concept card FORM.",
+        "Leave the questions that need evidence in the Parking lot. Ask: \"What would we need to find out before we can answer these?\""
+       ],
+       "say": [
+        "\"Next week, we find out exactly what lives in an ecosystem, and how scientists organise it all.\""
+       ],
+       "link": "Faisal’s question \"Is it really alive, or is it just slowly dying?\" stayed on the wall, because it needed more evidence."
+      }
+     ]
+    },
+    {
+     "at": 600.0,
+     "steps": [
+      {
+       "type": "activity",
+       "tag": "Read together",
+       "mins": 2,
+       "title": "Behind the scenes",
+       "why": "This page has no narration. Give teachers time to read it.",
+       "steps": [
+        "Ask teams to read the Behind the scenes page.",
+        "Ask: \"Which of these moves could you try in your own class next week?\""
+       ],
+       "say": [],
+       "link": ""
+      }
+     ]
+    },
+    {
+     "at": 617.0,
+     "steps": [
+      {
+       "type": "question",
+       "k": 3
+      },
+      {
+       "type": "activity",
+       "tag": "Close",
+       "mins": 6,
+       "title": "Exit ticket and \"try it this week\"",
+       "why": "Teachers leave with one clear thing to try.",
+       "steps": [
+        "Exit ticket: One thing I used to think, and now I think…",
+        "One thing I will try in my next tuning-in week…",
+        "One question I still have…",
+        "Try it this week: before you show your class the central idea, let them write their own big-idea sentence first. Bring a photo of their sentences to the next planning meeting."
+       ],
+       "say": [],
+       "link": ""
+      }
+     ]
+    }
    ]
   }
  ]

@@ -96,6 +96,29 @@ body.embed .hint{margin-bottom:0}
 
 /* teacher questions */
 .ticks b{position:absolute;top:-3px;width:12px;height:16px;margin-left:-6px;border-radius:6px;background:var(--yellow);box-shadow:0 0 0 2px #fff}
+.modesel{display:flex;align-items:center;gap:6px;height:40px;padding:0 8px 0 10px;border-radius:10px;border:1px solid #E3E8F0;background:#fff;flex:none}
+.modesel svg{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round}
+.modesel select{border:0;background:none;font:600 14px 'Nunito',sans-serif;color:#1d2433;cursor:pointer;padding:4px 0;max-width:150px}
+.wsmode .ticks b{background:#2E9E6B}
+.wcard{max-width:900px;padding:22px 28px}
+.whead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.wtag{background:#E3F4EA;color:#17603d}
+.wcard h2{font-size:26px}
+.timer{text-align:center;flex:none;background:#F3F7FD;border-radius:12px;padding:8px 12px}
+.tnum{font:800 34px 'Nunito',sans-serif;color:#14325c;font-variant-numeric:tabular-nums;line-height:1.1}
+.tnum.up{color:#C2410C}
+.tbtns{display:flex;gap:6px;margin-top:6px}
+.tbtns button{font:700 13px 'Nunito',sans-serif;border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;color:#1d2433}
+.tbtns .tgo{background:var(--blue);color:#fff;border-color:var(--blue)}
+.why{font-size:16px;color:#4b5568;margin:6px 0 10px;line-height:1.45}
+.wsteps{margin:0 0 12px;padding-left:24px;font-size:18px;line-height:1.5}
+.wsteps li{margin-bottom:6px}
+.say{padding:12px 16px;border-radius:12px;background:#FFF8E6;margin-bottom:10px}
+.say p{margin:4px 0;font:italic 18px 'Lora',Georgia,serif;color:#14325c}
+.wlink{padding:12px 16px;border-radius:12px;background:#EAF3FF;font-size:15px;line-height:1.45}
+.reveal{margin:0 0 12px}
+.rbtn{font:800 15px 'Nunito',sans-serif;background:#14325c;color:#fff;border:0;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer}
+.rtext{font:700 22px 'Lora',Georgia,serif;color:#14325c;background:#F3F7FD;border:2px dashed #9AA6B8;border-radius:12px;padding:16px 18px;margin:0;line-height:1.4}
 .qtoggle{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;border:1px solid #E3E8F0;background:#fff;font:600 14px 'Nunito',sans-serif;color:#1d2433;cursor:pointer;flex:none}
 .qtoggle svg{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round}
 .qtoggle[aria-pressed="false"]{color:#6B7689}.qtoggle[aria-pressed="false"] svg{stroke:#9aa6b8}
@@ -121,4 +144,4 @@ body.embed .hint{margin-bottom:0}
 .qskip{font:inherit;font-weight:700;font-size:14px;background:none;border:0;color:#6B7689;cursor:pointer;padding:10px 4px;min-height:44px}
 .qgo{font:inherit;font-weight:800;font-size:15px;color:#fff;background:var(--blue);border:0;border-radius:999px;padding:10px 22px;min-height:44px;cursor:pointer;margin-left:auto}
 .qgo:hover{background:var(--blue-d)}
-@media (max-width:640px){.qcard{padding:14px}.qcard h2{font-size:18px}.qq,.qopt,.qfb,.qref p{font-size:14px}.qtoggle span{display:none}}
+@media (max-width:640px){.qcard{padding:14px}.qcard h2{font-size:18px}.qq,.qopt,.qfb,.qref p{font-size:14px}.qtoggle span{display:none}.wcard{padding:14px}.whead{flex-direction:column}.wsteps,.say p{font-size:15px}.wcard h2{font-size:20px}.modesel select{max-width:110px}.qbox.ws{position:fixed;padding:10px}}

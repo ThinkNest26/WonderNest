@@ -56,10 +56,13 @@
       <button id="nextBtn" class="ctl" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="bar" id="bar"><div class="fill" id="fill"></div><div class="ticks" id="ticks"></div></div>
       <div class="time" id="time">0:00 / 0:00</div>
-      <button id="qBtn" class="qtoggle" aria-pressed="true" title="Pause the story for teacher questions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg><span>Questions on</span></button>
+      <label class="modesel" title="Choose where the story stops"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg><select id="modeSel" aria-label="Story stops">
+        <option value="questions">Questions</option>
+        <option value="workshop">Workshop mode</option>
+        <option value="off">No stops</option></select></label>
       <button id="fsBtn" class="ctl" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="hint">Tap the arrows to move page by page. The timetable, wonder wall and Behind the scenes pages have no narration: press pause to read them for longer. The yellow marks show where the story stops for a question.</p>
+    <p class="hint">Tap the arrows to move page by page. The timetable, wonder wall and Behind the scenes pages have no narration: press pause to read them for longer. The marks on the bar show where the story stops. Choose <b>Workshop mode</b> to run a CPD session: at each stop, the facilitator’s activity appears on screen with a timer.</p>
   </main>
 
   <audio id="audio" preload="auto"></audio>

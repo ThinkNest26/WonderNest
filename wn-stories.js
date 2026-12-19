@@ -47,7 +47,7 @@
       <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1, ok = s.ready.includes(n); return `<button class="${stS.ch === n ? "on" : ""}" ${ok ? `onclick="wnStoryCh(${n})"` : "disabled"} title="${esc(c)}">Chapter ${n}${ok ? "" : " · soon"}</button>`; }).join("")}</div>
       <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
     <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
-      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a></div>`;
+      <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}" target="_blank" rel="noopener">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" target="_blank" rel="noopener" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`;
   }
 
   const _render = render;
