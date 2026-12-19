@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Rice That Danced · WonderNest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=20261219r1">
+<link rel="stylesheet" href="reader.css?v=20261219r1">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="../../app.html#stories" aria-label="Back to Stories in WonderNest"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Back</span></a>
+    <a class="brand" href="/"><span class="w">Wonder</span><span class="n">Nest</span></a>
+    <div class="crumb">Teacher CPD · Story</div>
+    <a class="toprint" href="#printables">Printable materials</a>
+    <select id="chapterSelect" aria-label="Choose a chapter"></select>
+  </header>
+
+  <main>
+    <div class="stage rstage" id="stage">
+      <div class="rbook" id="rbook" aria-live="polite"></div>
+    </div>
+
+    <div class="controls rcontrols">
+      <button id="prevBtn" class="ctl" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="nextBtn" class="ctl rnext" aria-label="Next page"><span>Next</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Page"><div class="fill" id="fill"></div><div class="ticks" id="ticks"></div></div>
+      <div class="time" id="pageNo">1 / 1</div>
+      <div class="readgrp">
+        <button id="readBtn" class="readbtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span>Read aloud</span></button>
+        <select id="voiceSel" aria-label="Reading voice"></select>
+      </div>
+      <label class="modesel" title="Choose where the story stops"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg><select id="modeSel" aria-label="Story stops">
+        <option value="questions">Questions</option>
+        <option value="workshop">Workshop mode</option>
+        <option value="off">No stops</option></select></label>
+      <button id="fsBtn" class="ctl" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <p class="hint">Tap <b>Next</b> or use the arrow keys to turn the page. <b>Read aloud</b> reads each page with your device’s voice and turns the pages for you; choose a voice beside it. The story stops at the end of each chapter for a question. Choose <b>Workshop mode</b> to run a CPD session: the facilitator’s activity appears with a timer.</p>
+    <section class="printables" id="printables" aria-labelledby="ph"><h2 id="ph">Printable materials</h2><p>Download the story to print or share.</p><div class="plist" id="plist"></div></section>
+  </main>
+  <script src="qrcode.js?v=20261219r1"></script>
+  <script src="vote-config.js?v=20261219r1"></script>
+  <script src="reader.js?v=20261219r1"></script>
+</body>
+</html>

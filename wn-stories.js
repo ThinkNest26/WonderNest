@@ -9,7 +9,16 @@
     tag: "Grade 5 · Sharing the Planet · Teacher CPD",
     blurb: "A story for teachers. It follows one Grade 5 class through one unit of inquiry, from a sealed bottle on the first morning to the Summative Assessment Task, told by Ms Sara, an experienced teacher who watches a colleague for six weeks.",
     chapters: ["The Bottle That Breathed", "A Key to Everything", "The Day the Web Fell Apart", "Balloons and Bread", "Who Cleared the Mangroves?", "Restoring the Balance"],
-    ready: [1]
+    ready: [1], cover: "#1F4A37",
+    printables: { 1: [["chapter1-printables.pdf","PDF","Printables to cut out"],["chapter1-facilitator-guide.pdf","PDF","Facilitator guide"],["chapter1-workshop-pack.docx","Word","Whole workshop pack (editable)"]] }
+  }, {
+    id: "rice-that-danced",
+    title: "The Rice That Danced",
+    tag: "Grade 3 · How the World Works · Teacher CPD",
+    blurb: "A story for teachers. It follows one Grade 3 class through a unit on sound, from a drum covered in rice on the first morning to the Summative Assessment Task, told by Ms Rania, the music teacher, who worries that her subject will become a servant of science.",
+    chapters: ["The Rice That Danced", "The Fork That Splashed", "The Line Went Dead", "Two Groups, Two Answers", "Too Loud to Hear", "The Sound Studio"],
+    ready: [1, 2, 3, 4, 5, 6], cover: "#14325c", readAlong: true,
+    printables: { all: [["the-rice-that-danced-story.docx","Word","The story (Word, 31 pages)"]] }
   }];
   const stS = { story: 0, ch: 1 };
 
@@ -23,6 +32,11 @@
   .wn-chips button.on{background:#1f4fb0;color:#fff;border-color:#1f4fb0}
   .wn-chips button:disabled{color:#9aa6b8;border-style:dashed;cursor:default;background:#f7f9fc}
   .wn-soon{margin-top:6px;font-size:13px}
+  .wn-shelf{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+  .wn-shelf button{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;background:#fff;border:1.5px solid #dfe6f2;border-radius:14px;padding:10px 16px 10px 10px;cursor:pointer;min-height:64px;flex:1 1 260px;max-width:420px}
+  .wn-shelf button.on{border-color:#1f4fb0;box-shadow:0 0 0 3px rgba(47,111,214,.15)}
+  .wn-shelf .mini{flex:none;width:40px;height:52px;border-radius:2px 6px 6px 2px;color:#D6B25C;font:700 7px/1.15 Lora,Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px;border:1px solid #D6B25C}
+  .wn-shelf b{display:block;font-size:15px;color:#14325c}.wn-shelf small{display:block;font-size:12.5px;color:#5b6782;margin-top:2px}
   .wn-player.sized{aspect-ratio:auto}
   .wn-player{width:100%;aspect-ratio:16/10.4;border:0;border-radius:14px;display:block;background:#f6f8fb}
   .wn-open{display:inline-flex;margin-top:8px}
@@ -40,20 +54,24 @@
   }
 
   window.wnStoryCh = function(n){ stS.ch = n; render(); };
+  window.wnStoryPick = function(i){ if(stS.story !== i){ stS.story = i; stS.ch = 1; render(); } };
 
   function page(){
     const s = STORIES[stS.story];
     const src = `stories/${s.id}/?embed=1&ch=${stS.ch}&v=20261219b`;
-    return `<div class="top"><div><div class="crumb">WonderNest</div><h1>📖 Stories</h1></div></div>
-    <div class="card"><div class="wn-story"><div class="bk">${esc(s.title)}</div>
+    const pr = (s.printables || {})[stS.ch] || (s.printables || {}).all || [];
+    const shelf = `<div class="wn-shelf" role="tablist" aria-label="Choose a story">${STORIES.map((x, i) => `<button role="tab" aria-selected="${i === stS.story}" class="${i === stS.story ? "on" : ""}" onclick="wnStoryPick(${i})"><span class="mini" style="background:${x.cover}">${esc(x.title)}</span><span><b>${esc(x.title)}</b><small>${esc(x.tag)}</small></span></button>`).join("")}</div>`;
+    const how = s.readAlong ? `<div class="hint">Read-along book: tap <b>Next</b> to turn the pages, or press <b>Read aloud</b>.</div>` : "";
+    return `<div class="top"><div><div class="crumb">WonderNest</div><h1>📖 Stories</h1></div></div>${shelf}
+    <div class="card"><div class="wn-story"><div class="bk" style="background:${s.cover}">${esc(s.title)}</div>
       <div><h2>${esc(s.title)}</h2><div class="hint">${esc(s.tag)}</div><p style="margin-top:10px">${esc(s.blurb)}</p>
       <div class="wn-chips">${s.chapters.map((c, i) => { const n = i + 1; return s.ready.includes(n) ? `<button class="${stS.ch === n ? "on" : ""}" onclick="wnStoryCh(${n})" title="${esc(c)}">Chapter ${n}</button>` : ""; }).join("")}</div>
-      <div class="hint wn-soon">Coming soon: ${s.chapters.map((c, i) => s.ready.includes(i + 1) ? "" : `Chapter ${i + 1}, ${esc(c)}`).filter(Boolean).join(" · ")}</div>
-      <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div></div></div></div>
+      ${s.ready.length < s.chapters.length ? `<div class="hint wn-soon">Coming soon: ${s.chapters.map((c, i) => s.ready.includes(i + 1) ? "" : `Chapter ${i + 1}, ${esc(c)}`).filter(Boolean).join(" · ")}</div>` : ""}
+      <div class="hint">Chapter ${stS.ch}: ${esc(s.chapters[stS.ch - 1])}</div>${how}</div></div></div>
     <div class="card"><iframe class="wn-player" src="${src}" title="${esc(s.title)}, Chapter ${stS.ch}" allow="fullscreen; autoplay" allowfullscreen></iframe>
       <a class="btn ghost small wn-open" href="stories/${s.id}/?ch=${stS.ch}">Open on its own page</a> <a class="btn small wn-open" href="stories/${s.id}/?ch=${stS.ch}&mode=workshop" title="Opens full page: at each stop the facilitator\u2019s activity and a timer appear">Run as a workshop</a></div>`
-    + (stS.ch === 1 ? `<div class="card"><h3 style="margin:0 0 4px">Printable materials</h3><div class="hint">Print these before you run the workshop.</div>
-      <div class="wn-pr">${[["chapter1-printables.pdf","PDF","Printables to cut out"],["chapter1-facilitator-guide.pdf","PDF","Facilitator guide"],["chapter1-workshop-pack.docx","Word","Whole workshop pack (editable)"]].map(([f,k,t]) => `<a class="btn ghost small" href="stories/${s.id}/printables/${f}" download>${k} · ${t}</a>`).join("")}</div></div>` : "");
+    + (pr.length ? `<div class="card"><h3 style="margin:0 0 4px">Printable materials</h3><div class="hint">Print these before you run the workshop.</div>
+      <div class="wn-pr">${pr.map(([f,k,t]) => `<a class="btn ghost small" href="stories/${s.id}/printables/${f}" download>${k} · ${t}</a>`).join("")}</div></div>` : "");
   }
 
   const _render = render;
