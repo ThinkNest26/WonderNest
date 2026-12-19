@@ -104,7 +104,9 @@
     const li=x=>`<li>${escH(x)}</li>`;
     box.innerHTML=`<div class="qcard wcard" role="dialog" aria-modal="true" aria-labelledby="wh">
       <div class="whead"><div><div class="qtag wtag">Workshop · ${escH(a.tag)} · ${a.mins} min</div><h2 id="wh">${escH(a.title)}</h2></div>
-        <div class="timer"><div class="tnum" aria-live="off">${a.mins}:00</div><div class="tbtns"><button class="tgo">Start timer</button><button class="tplus" aria-label="Add one minute">+1 min</button></div></div></div>
+        <div class="timer"><button class="tnum" title="Click to type the minutes">${a.mins}:00</button><label class="tset" hidden><input type="number" min="1" max="120" value="${a.mins}" aria-label="Minutes"> min</label>
+          <div class="tbtns"><button class="tminus" aria-label="Take off one minute">−1</button><button class="tgo">Start timer</button><button class="tplus" aria-label="Add one minute">+1</button></div>
+          <button class="treset">Reset</button></div></div>
       <p class="why">${escH(a.why)}</p>
       <ol class="wsteps">${a.steps.map(li).join('')}</ol>
       ${a.reveal?`<div class="reveal"><button class="rbtn">Reveal the central idea</button><p class="rtext" hidden>${escH(a.reveal)}</p></div>`:''}
@@ -117,6 +119,14 @@
     const stopT=()=>{clearInterval(iv);iv=0;tg.textContent='Start timer'};
     tg.onclick=()=>{if(iv){stopT();tg.textContent='Resume'}else{tg.textContent='Pause timer';iv=setInterval(()=>{left=Math.max(0,left-1);draw();if(!left)stopT()},1000)}};
     box.querySelector('.tplus').onclick=()=>{left+=60;draw()};
+    box.querySelector('.tminus').onclick=()=>{left=Math.max(0,left-60);draw()};
+    let base=a.mins*60;
+    box.querySelector('.treset').onclick=()=>{stopT();left=base;draw()};
+    const set=box.querySelector('.tset'), inp=set.querySelector('input');
+    num.onclick=()=>{stopT();inp.value=Math.max(1,Math.round(left/60));num.hidden=true;set.hidden=false;inp.focus();inp.select()};
+    const apply=()=>{if(set.hidden)return;const m=Math.min(120,Math.max(1,parseInt(inp.value)||a.mins));base=left=m*60;set.hidden=true;num.hidden=false;draw()};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply()}});
+    inp.addEventListener('blur',apply);
     const rb=box.querySelector('.rbtn'); if(rb)rb.onclick=()=>{rb.hidden=true;box.querySelector('.rtext').hidden=false};
     box.querySelector('.qgo').onclick=()=>{clearInterval(iv);box.remove();next()};
     setTimeout(()=>tg.focus(),50);
